@@ -111,7 +111,7 @@ function Back({ player }: { player: Player }) {
       </header>
 
       <div className="back-body">
-        <section>
+        <section className="levels">
           <h4>Nivå <em>{round1(player.level)}</em></h4>
           {LEVELS.map(([k, label]) => (
             <div key={k} className="bar">
