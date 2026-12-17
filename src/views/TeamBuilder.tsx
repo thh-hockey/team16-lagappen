@@ -96,16 +96,16 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
           <button key={l} className={`btn add-team ${levelClass(l)}`} onClick={() => addTeam(l)}>+ {l}</button>
         ))}
         {!isEvent(match.kind) && <button className="btn" onClick={() => addTeam("")}>+ Lag</button>}
-        <button className="btn" onClick={() => autoSplit(false)} title="Lika starka lag, oavsett lagens nivå.">⚖️ Fördela jämnt</button>
+        <button className="btn" onClick={() => autoSplit(false)} title="Lika starka lag, oavsett lagens nivå.">Fördela jämnt</button>
         {hasLevels && (
           <button className="btn" onClick={() => autoSplit(true)} title={`Svår-lag: de ${HARD_TEAM_SIZE} bästa inkl. bästa målvakten. Övriga lag: jämn fördelning.`}>
-            🏆 Fördela efter nivå
+            Fördela efter nivå
           </button>
         )}
         <button className="btn" onClick={() => { setWhere({}); changed(); }}>Rensa</button>
         <span className="spacer" />
         <button className="btn" onClick={save} disabled={saving === "sparar"}>{saving === "sparat" ? "✓ Sparat" : saving === "sparar" ? "Sparar…" : "Spara uttagning"}</button>
-        <button className="btn primary" onClick={() => setShowCallup(true)}>✉️ Skapa kallelse</button>
+        <button className="btn primary" onClick={() => setShowCallup(true)}>Skapa kallelse</button>
       </div>
       {!canSaveTeams && (teams.length > 1 || hasLevels) && (
         <p className="error">
