@@ -177,14 +177,27 @@ const PLAYED = ["Ja", "Reserv"];
 const lookupId = (f: Record<string, unknown>) => str(f[`${R.player}LookupId`]) ?? "";
 
 /** Svarat Ja/Reserv = med i laget. Nej (eller tomt) = kan inte – Power Appen sätter även Nej på nya rader. */
-const toCallup = ({ id, fields: f }: Item): Callup => {
+/** Kolumnen för lag i "Matcher", om den finns (internt namn). Slås upp en gång via listans kolumner. */
+let teamColumn: Promise<string | null> | null = null;
+const findTeamColumn = () => {
+  const wanted = R.team?.toLowerCase();
+  if (!wanted) return Promise.resolve(null);
+  teamColumn ??= (async () => {
+    const cols = await graph<{ value: { name: string; displayName: string }[] }>(
+      `/sites/${await site()}/lists/${encodeURIComponent(lists.matchRows.name)}/columns?$select=name,displayName`);
+    return cols.value.find((c) => c.name.toLowerCase() === wanted || c.displayName.toLowerCase() === wanted)?.name ?? null;
+  })().catch(() => null);
+  return teamColumn;
+};
+
+const toCallup = ({ id, fields: f }: Item, teamCol: string | null): Callup => {
   const answer = str(f[R.answered]);
   const playing = PLAYED.includes(answer ?? "");
   return {
     id,
     matchId: rowKey(f),
     playerId: lookupId(f),
-    team: playing ? (optional(R.team, f) ?? "Lag 1") : "",
+    team: playing ? (str(teamCol ? f[teamCol] : undefined) ?? "Lag 1") : "",
     status: answer === "Reserv" ? "Reserv" : playing ? "Kommer" : "Kan inte",
   };
 };
@@ -249,13 +262,18 @@ export const graphSource: DataSource = {
       .sort((a, b) => a.name.localeCompare(b.name, "sv"));
   },
 
-  listCallups: async (matchId) => (await matchRows(matchId)).map(toCallup),
+  async listCallups(matchId) {
+    const [rows, teamCol] = await Promise.all([matchRows(matchId), findTeamColumn()]);
+    return rows.map((r) => toCallup(r, teamCol));
+  },
+
+  canSaveTeams: async () => !!(await findTeamColumn()),
 
   /** Lägger till, ändrar och tar bort rader så att listan speglar uttagningen. Räknarna följer med. */
   async saveCallups(matchId, wanted) {
     const base = await listPath(lists.matchRows.name);
     const { title, day } = splitKey(matchId);
-    const rows = await matchRows(matchId);
+    const [rows, teamCol] = await Promise.all([matchRows(matchId), findTeamColumn()]);
     const deltas = new Map<string, { callups: number; games: number }>();
     const bump = (id: string, callups: number, games: number) => {
       const d = deltas.get(id) ?? { callups: 0, games: 0 };
@@ -282,19 +300,19 @@ export const graphSource: DataSource = {
       const before = str(row?.fields[R.answered]);
       const answer = c.status === "Kan inte" ? "Nej" : PLAYED.includes(before ?? "") ? before! : "Ja";
       const fields: Record<string, unknown> = { [R.answered]: answer };
-      if (R.team) fields[R.team] = c.team || null;
+      if (teamCol) fields[teamCol] = c.team || null;
       const playedNow = PLAYED.includes(answer) ? 1 : 0;
       if (!row) {
         bump(c.playerId, 1, playedNow);
         ops.push(graph(base, { method: "POST", body: JSON.stringify({ fields: { ...fields, [R.title]: title, [R.date]: spDate(day), [`${R.player}LookupId`]: c.playerId, [R.called]: "Ja" } }) }));
-      } else if (before !== answer || (R.team && str(row.fields[R.team]) !== (c.team || undefined))) {
+      } else if (before !== answer || (teamCol && str(row.fields[teamCol]) !== (c.team || undefined))) {
         bump(c.playerId, 0, playedNow - (PLAYED.includes(before ?? "") ? 1 : 0));
         ops.push(graph(`${base}/${row.id}/fields`, { method: "PATCH", body: JSON.stringify(fields) }));
       }
     }
     await Promise.all(ops);
     await adjustCounters(deltas);
-    return (await matchRows(matchId)).map(toCallup);
+    return (await matchRows(matchId)).map((r) => toCallup(r, teamCol));
   },
 };
 

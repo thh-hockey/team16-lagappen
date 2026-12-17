@@ -68,6 +68,7 @@ export const mockSource: DataSource = {
     return delay(saved);
   },
   listOpponents: () => delay(opponents),
+  canSaveTeams: () => delay(true),
   listCallups: (matchId) => delay(callups.filter((c) => c.matchId === matchId)),
   async saveCallups(matchId, list) {
     callups = callups.filter((c) => c.matchId !== matchId).concat(list.map((c, i) => ({ ...c, id: `${matchId}-${i}` })));

@@ -18,6 +18,9 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
   const [picked, setPicked] = useState<string | null>(null);
   const [saving, setSaving] = useState<"" | "sparar" | "sparat">("");
   const [showCallup, setShowCallup] = useState(false);
+  const [canSaveTeams, setCanSaveTeams] = useState(true);
+
+  useEffect(() => { data.canSaveTeams().then(setCanSaveTeams); }, []);
 
   useEffect(() => {
     data.listCallups(match.id).then((cs) => {
@@ -76,6 +79,12 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
         <button className="btn" onClick={save} disabled={saving === "sparar"}>{saving === "sparat" ? "✓ Sparat" : saving === "sparar" ? "Sparar…" : "Spara uttagning"}</button>
         <button className="btn primary" onClick={() => setShowCallup(true)}>✉️ Skapa kallelse</button>
       </div>
+      {!canSaveTeams && teamCount > 1 && (
+        <p className="error">
+          Lagindelningen sparas inte – listan <b>Matcher</b> saknar kolumnen <b>Lag</b>. Uttagningen sparas, men alla
+          hamnar i Lag 1 när du öppnar matchen igen. Skapa en textkolumn som heter <b>Lag</b> i listan Matcher.
+        </p>
+      )}
       <p className="muted hint">Dra spelarkorten mellan lagen – eller tryck på ett kort och sedan på ett lag (fungerar i mobilen).</p>
 
       <div className="board" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(180px, 1fr))` }}>
