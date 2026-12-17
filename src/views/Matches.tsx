@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SpImage } from "../components/SpImage";
 import { useMockData } from "../config";
 import type { Match, MatchKind, Opponent, Player } from "../types";
 import { TeamBuilder } from "./TeamBuilder";
@@ -32,7 +33,7 @@ export function Matches({ matches, players, opponents, onSave }: { matches: Matc
               <b>{new Date(m.date).getDate()}</b>
               <span>{new Date(m.date).toLocaleDateString("sv-SE", { month: "short" })}</span>
             </div>
-            {logo(m) && <img className="match-logo" src={logo(m)} alt="" />}
+            <SpImage className="match-logo" src={logo(m)} />
             <div className="match-info">
               <span className="pill">{m.kind}</span>
               <h3>{m.title}</h3>
