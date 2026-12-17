@@ -62,21 +62,39 @@ const num = (v: unknown) => {
   const m = str(v)?.match(/-?\d+(?:[.,]\d+)?/);
   return m ? Number(m[0].replace(",", ".")) : undefined;
 };
-const photo = (v: unknown): string | undefined => {
+/**
+ * Bildadress ur en bild-, länk- eller textkolumn. Bildkolumner är JSON. Bilder som laddats upp i nyare
+ * SharePoint (och från Power Apps) sparas som bilagor till raden – då finns bara filnamnet, och adressen
+ * blir {listans adress}/Attachments/{rad-id}/{filnamn}.
+ */
+const photo = (v: unknown, attachments?: string): string | undefined => {
   if (!v) return undefined;
   if (typeof v === "string") {
     if (!v.startsWith("{")) return v;
-    const j = JSON.parse(v) as { serverUrl?: string; serverRelativeUrl?: string };
-    return j.serverUrl && j.serverRelativeUrl ? j.serverUrl + j.serverRelativeUrl : undefined;
+    try {
+      const j = JSON.parse(v) as { serverUrl?: string; serverRelativeUrl?: string; fileName?: string };
+      if (j.serverUrl && j.serverRelativeUrl) return j.serverUrl + j.serverRelativeUrl;
+      if (j.fileName && attachments) return `${attachments}/${j.fileName}`;
+    } catch { /* inte JSON */ }
+    console.warn("Lagappen: okänt bildvärde:", v.slice(0, 300));
+    return undefined;
   }
   return (v as { Url?: string }).Url;
+};
+
+const listUrls = new Map<string, Promise<string>>();
+/** Listans adress, t.ex. https://…/sites/X/Lists/Team 16 Spelare – behövs för bilder som ligger som bilagor. */
+const listUrl = (list: string) => {
+  if (!listUrls.has(list)) listUrls.set(list, (async () =>
+    decodeURI((await graph<{ webUrl: string }>(`/sites/${await site()}/lists/${encodeURIComponent(list)}?$select=webUrl`)).webUrl))());
+  return listUrls.get(list)!;
 };
 /** Datumkolumner kommer som UTC (midnatt svensk tid = 23:00 dagen före) – räkna om till lokalt datum. */
 const ymd = (v: unknown) => (v ? new Date(String(v)).toLocaleDateString("sv-SE") : "");
 const spDate = (day: string) => `${day}T00:00:00Z`;
 const optional = (col: string | null, f: Record<string, unknown>) => (col ? str(f[col]) : undefined);
 
-const toPlayer = ({ id, fields: f }: Item): Player => {
+const toPlayer = ({ id, fields: f }: Item, listWebUrl?: string): Player => {
   const name = str(f[P.name]) ?? "";
   const [firstName = "", ...rest] = name.trim().split(/\s+/);
   const levels = P.levels.map((c) => num(f[c])).filter((n): n is number => n != null);
@@ -91,7 +109,7 @@ const toPlayer = ({ id, fields: f }: Item): Player => {
     level,
     shoots: optional(P.shoots, f) as Player["shoots"],
     birthYear: birthday ? Number(birthday.slice(0, 4)) : undefined,
-    photoUrl: photo(f[P.photoLink]) ?? photo(f[P.photo]),
+    photoUrl: photo(f[P.photoLink]) ?? photo(f[P.photo], listWebUrl && `${listWebUrl}/Attachments/${id}`),
     guardianEmails: [f[P.guardian1Email], f[P.guardian2Email]].flatMap((e) => (str(e) ?? "").split(/[;,\s]+/)).filter(Boolean),
     active: f[P.quit] !== true && !name.includes(lists.players.hideNameContaining),
     tagline: optional(P.tagline, f),
@@ -168,7 +186,13 @@ async function adjustCounters(deltas: Map<string, { callups: number; games: numb
 
 export const graphSource: DataSource = {
   kind: "sharepoint",
-  listPlayers: async () => (await allItems(lists.players.name)).map(toPlayer),
+  async listPlayers() {
+    const [items, url] = await Promise.all([allItems(lists.players.name), listUrl(lists.players.name).catch(() => undefined)]);
+    const players = items.map((i) => toPlayer(i, url));
+    const withField = items.filter((i) => i.fields[P.photo] || i.fields[P.photoLink]).length;
+    console.info(`Lagappen: ${items.length} spelare, ${withField} med bildvärde i listan, ${players.filter((p) => p.photoUrl).length} med bildadress.`);
+    return players;
+  },
   async savePlayer(p) { return { ...p, id: await upsert(lists.players.name, p.id, fromPlayer(p)) }; },
 
   listMatches: async () => [...new Set((await matchRows()).map((r) => rowKey(r.fields)))].map(toMatch),
@@ -188,11 +212,13 @@ export const graphSource: DataSource = {
     return { ...m, title: m.title.trim(), opponent: m.title.trim(), id: key };
   },
 
-  listOpponents: async (): Promise<Opponent[]> =>
-    (await allItems(lists.opponents.name))
-      .map(({ fields: f }) => ({ name: str(f[O.name]) ?? "", logoUrl: photo(f[O.logo]) }))
+  listOpponents: async (): Promise<Opponent[]> => {
+    const [items, url] = await Promise.all([allItems(lists.opponents.name), listUrl(lists.opponents.name).catch(() => undefined)]);
+    return items
+      .map(({ id, fields: f }) => ({ name: str(f[O.name]) ?? "", logoUrl: photo(f[O.logo], url && `${url}/Attachments/${id}`) }))
       .filter((o) => o.name)
-      .sort((a, b) => a.name.localeCompare(b.name, "sv")),
+      .sort((a, b) => a.name.localeCompare(b.name, "sv"));
+  },
 
   listCallups: async (matchId) => (await matchRows(matchId)).map(toCallup),
 
@@ -261,6 +287,7 @@ async function loadImage(url: string): Promise<string | undefined> {
   } catch { /* prova SharePoint REST */ }
   const token = await getTokenSilent([`https://${u.hostname}/AllSites.Read`]);
   const site = config.site?.split(":")[1];
+  if (!token) console.warn("Lagappen: saknar SharePoint-behörighet (AllSites.Read) – behövs för bilder som ligger som bilagor.");
   if (!token || !site) return undefined;
   const path = decodeURIComponent(u.pathname).replace(/'/g, "''");
   const res = await fetch(`https://${u.hostname}${site}/_api/web/GetFileByServerRelativePath(decodedurl='${encodeURIComponent(path)}')/$value`, {
