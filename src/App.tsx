@@ -71,9 +71,9 @@ export default function App() {
           <span>Lagappen</span>
         </div>
         <nav>
-          <button className={tab === "matcher" ? "on" : ""} onClick={() => setTab("matcher")}>🏒 Matcher</button>
-          <button className={tab === "spelare" ? "on" : ""} onClick={() => setTab("spelare")}>⭐ Spelare</button>
-          <button className={tab === "statistik" ? "on" : ""} onClick={() => setTab("statistik")}>📊 Statistik</button>
+          <button className={tab === "matcher" ? "on" : ""} onClick={() => setTab("matcher")}>Matcher</button>
+          <button className={tab === "spelare" ? "on" : ""} onClick={() => setTab("spelare")}>Spelare</button>
+          <button className={tab === "statistik" ? "on" : ""} onClick={() => setTab("statistik")}>Statistik</button>
         </nav>
         {useMockData && <span className="pill warn" title="Ingen koppling till SharePoint – VITE_CLIENT_ID saknas">Testdata</span>}
       </header>
