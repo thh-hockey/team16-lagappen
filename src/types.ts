@@ -22,6 +22,9 @@ export interface Player {
   active: boolean;
   /** Fritext som visas på idolkortet ("Favoritspelare", "Styrka" …). */
   tagline?: string;
+  /** Räknare från spelarlistan. */
+  callupCount?: number;
+  gameCount?: number;
 }
 
 export type MatchKind = "Poolspel" | "Seriematch" | "Träningsmatch" | "Cup";
@@ -45,6 +48,11 @@ export interface Callup {
   playerId: string;
   team: string; // "Lag 1", "Lag 2" …
   status: CallupStatus;
+}
+
+export interface Opponent {
+  name: string;
+  logoUrl?: string;
 }
 
 export interface PlayerStats {

@@ -1,4 +1,4 @@
-import type { Callup, Match, Player, Position } from "../types";
+import type { Callup, Match, Opponent, Player, Position } from "../types";
 import type { DataSource } from "./source";
 
 // Påhittade testspelare – inga riktiga barn.
@@ -39,6 +39,8 @@ const matches: Match[] = [
   { id: "m3", title: "THH Team 16 Cup", kind: "Cup", date: "2027-01-09T08:00:00.000Z", meetTime: "07:30", venue: "Fontanahallen, Tyresö", notes: "Tre THH-lag. Lag 1 grupp B, Lag 2 grupp A, Lag 3 grupp C." },
 ];
 
+const opponents: Opponent[] = ["Huddinge IK", "Haninge Anchors", "Nacka HK", "Hammarby IF"].map((name) => ({ name }));
+
 let callups: Callup[] = [];
 const delay = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(v)), 120));
 
@@ -57,6 +59,7 @@ export const mockSource: DataSource = {
     if (i >= 0) matches[i] = saved; else matches.push(saved);
     return delay(saved);
   },
+  listOpponents: () => delay(opponents),
   listCallups: (matchId) => delay(callups.filter((c) => c.matchId === matchId)),
   async saveCallups(matchId, list) {
     callups = callups.filter((c) => c.matchId !== matchId).concat(list.map((c, i) => ({ ...c, id: `${matchId}-${i}` })));

@@ -1,6 +1,6 @@
 # THH Team 16 – Lagappen
 
-Lagets egen app för **spelare (idolkort)**, **matcher** och **kallelser/lagbygge**, som flik i Microsoft Teams.
+Lagets egen app för **spelare (idolkort)**, **matcher** och **kallelser/lagbygge**, som en egen app i Microsoft Teams (ikon i vänsterspalten).
 Data ligger kvar i lagets **SharePoint-listor** – appen läser och skriver dem via Microsoft Graph med den
 inloggade ledarens egna rättigheter. Ingen Power Apps-licens och ingen egen server behövs.
 
@@ -17,7 +17,7 @@ Utan `.env.local` körs appen med påhittad testdata (märkt "Testdata" uppe til
 
 | Fil | Vad |
 |---|---|
-| `src/config.ts` | Listnamn och **kolumnmappning** – justera mot era SharePoint-listor |
+| `src/config.ts` | Listnamn och **kolumnmappning** (avstämd mot Power Appens listor) |
 | `src/auth.ts` | Inloggning: Nested App Authentication i Teams, popup i vanlig webbläsare |
 | `src/data/graph.ts` | SharePoint-listor via Graph + mejlutskick |
 | `src/data/mock.ts` | Testdata |
@@ -31,22 +31,66 @@ Utan `.env.local` körs appen med påhittad testdata (märkt "Testdata" uppe til
 
 1. **App-registrering i Entra ID** (Microsoft Entra admin center → App registrations → New):
    - Plattform **Single-page application** med redirect-URI:er:
-     - `https://<appens-adress>/` (t.ex. GitHub Pages-adressen)
-     - `brk-multihub://<appens-domän>` (krävs för inloggning inne i Teams, NAA)
+     - `https://thh-hockey.github.io/team16-lagappen/`
+     - `brk-multihub://thh-hockey.github.io` (krävs för inloggning inne i Teams, NAA)
      - `http://localhost:5173/` (utveckling)
    - API-behörigheter (Microsoft Graph, *delegated*): `User.Read`, `Sites.ReadWrite.All`, `Mail.Send`.
      Godkänn med administratörsmedgivande. (Vill man snäva in kan `Sites.Selected` användas.)
+   - **Bara för lagledningen:** *Enterprise applications* → appen → *Properties* → *Assignment required* = **Ja**,
+     och lägg till ledarna under *Users and groups*. Andra konton i tenanten kan då inte logga in.
+     Koden är publik, men data visas bara efter inloggning och ligger kvar i SharePoint med listornas behörigheter.
 2. Skapa `.env.local` från `.env.example` med tenant-id, client-id och webbplatsen där listorna ligger.
-3. Kontrollera listnamn och kolumnnamn i `src/config.ts` (interna kolumnnamn, se listans inställningar).
+3. Listnamn och interna kolumnnamn står i `src/config.ts` och är hämtade ur exporten av Power Appen.
+
+## Datamodell i SharePoint (samma som Power Appen)
+
+| Lista | Används till |
+|---|---|
+| **Team 16 Spelare** | Spelarna. `Title` = hela namnet, nivå från *Nivå överlag* (annars snittet av de fyra nivåerna), vårdnadshavare = *Förälder 1/2 e-post*, *Slutat* döljer spelaren (likaså namn som innehåller "(17"). Appen uppdaterar *Antal kallelser* / *Antal matcher* precis som Power Appen gjorde. |
+| **Matcher** | **En rad per spelare och match.** En match = alla rader med samma `Title` (motståndaren) och *Datum*. *Svarat* Ja/Reserv = med i laget, Nej = kan inte. |
+| **Motståndare** | Namnförslag och logga i matchlistan. |
+| **THH Cup_1** | Används inte av den här appen ännu (cupanmälan, gruppindelning och spelschema finns kvar i Power Appen). |
+
+Saknas i listorna idag, och sparas därför inte: position (alla visas som forwards), vilket lag en spelare
+är uttagen i (Lag 1/Lag 2), samt matchens typ, samlingstid, plats och info. Skapa en kolumn och fyll i
+dess interna namn i `src/config.ts` (fälten som står `null`), så börjar appen läsa och spara den.
 
 ## Publicera
 
-- `npm run build` → mappen `dist/` kan läggas på GitHub Pages eller Azure Static Web Apps (gratisnivå).
-- Teams: fyll i `{{...}}` i `teams/manifest.json`, zippa `manifest.json`, `color.png`, `outline.png`
-  och ladda upp i Teams administrationscenter (eller "Ladda upp en anpassad app" om det är tillåtet).
+Appen ligger på **GitHub Pages**: https://thh-hockey.github.io/team16-lagappen/
+GitHub Actions bygger och publicerar automatiskt vid varje push till `main` (`.github/workflows/pages.yml`).
+Samma körning bygger Teams-paketet – ladda ner det under körningens *Artifacts* (`THH-Lagappen-teams`).
+
+Inställningar (en gång):
+- *Settings → Pages*: källa **GitHub Actions**.
+- *Settings → Secrets and variables → Actions → Variables*: `VITE_TENANT_ID`, `VITE_CLIENT_ID`, `VITE_SP_SITE`
+  (samma värden som i `.env.local` – inga hemligheter).
+- I app-registreringen: redirect-URI `https://thh-hockey.github.io/team16-lagappen/` och
+  `brk-multihub://thh-hockey.github.io`.
+
+### Som Teams-app i vänsterspalten
+
+Appen är en *personlig app* (`staticTabs`) med flikarna Matcher och Spelare – den hamnar i Teams
+vänsterspalt och kan fästas där. Den läggs inte som flik i en kanal eller chatt.
+
+1. Publicera appen (se ovan).
+2. Hämta paketet från publiceringskörningens *Artifacts*, eller bygg det själv:
+   ```bash
+   APP_URL=https://thh-hockey.github.io/team16-lagappen/ npm run teams:package
+   ```
+   → `teams/build/THH-Lagappen.zip`
+3. Ladda upp zip-filen: Teams administrationscenter → *Teams-appar* → *Hantera appar* → *Ladda upp ny app*
+   (eller i Teams: *Appar* → *Hantera dina appar* → *Ladda upp en app*, om anpassade appar är tillåtna).
+4. Fäst ikonen: högerklicka på appen i vänsterspalten → *Fäst*. För alla i laget: administrationscenter →
+   *Teams-appar* → *Konfigurationsprinciper* → lägg till appen under *Fästa appar*.
+
+Vid en ny version: höj `version` i `teams/manifest.json`, bygg paketet och ladda upp det igen.
+`id` i manifestet ska aldrig ändras – då blir det en ny app.
 
 ## Power Automate-flöden
 
 - Flöden som startar på ändringar i SharePoint-listorna fungerar oförändrat.
+- Av de exporterade flödena berörs inget av bytet: *THH Team 16 födelsedag* körs på schema varje morgon
+  och *Record form responses in SharePoint* startar på svar i Microsoft Forms.
 - Flöden som startades från Power Appen (utlösaren *Power Apps (V2)*) görs om till att starta på
   *När ett objekt skapas* i en lista som appen skriver till – undvik *HTTP-begäran*, den kräver premium.
