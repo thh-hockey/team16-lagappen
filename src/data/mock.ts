@@ -49,7 +49,21 @@ const matches: Match[] = [
 
 const opponents: Opponent[] = ["Huddinge IK", "Haninge Anchors", "Nacka HK", "Hammarby IF"].map((name) => ({ name }));
 
-let callups: Callup[] = [];
+// Några spelade matcher bakåt i tiden, så att statistiken har något att visa.
+const past: Match[] = [
+  { id: "m4", title: "Poolspel Nacka", kind: "Poolspel", date: day(-30) },
+  { id: "m5", title: "THH – Haninge Anchors", kind: "Seriematch", opponent: "Haninge Anchors", date: day(-23) },
+  { id: "m6", title: "Träningsmatch Hammarby", kind: "Träningsmatch", date: day(-16) },
+  { id: "m7", title: "Poolspel Huddinge", kind: "Poolspel", date: day(-9) },
+];
+matches.push(...past);
+let callups: Callup[] = past.flatMap((m, mi) =>
+  players
+    .filter((p, pi) => p.active && (m.kind !== "Seriematch" || pi % 3 !== 1))
+    .map((p, pi) => {
+      const declined = (pi * 7 + mi * 3) % 9 === 0;
+      return { id: `${m.id}-${p.id}`, matchId: m.id, playerId: p.id, team: declined ? "" : `Lag ${(pi % 2) + 1}`, status: declined ? "Kan inte" : "Kommer" } as Callup;
+    }));
 const delay = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(v)), 120));
 
 export const mockSource: DataSource = {
@@ -69,6 +83,7 @@ export const mockSource: DataSource = {
   },
   listOpponents: () => delay(opponents),
   matchColumns: () => delay({ team: true, kind: true }),
+  listAllCallups: () => delay(callups),
   listCallups: (matchId) => delay(callups.filter((c) => c.matchId === matchId)),
   async saveCallups({ id: matchId }, list) {
     callups = callups.filter((c) => c.matchId !== matchId).concat(list.map((c, i) => ({ ...c, id: `${matchId}-${i}` })));

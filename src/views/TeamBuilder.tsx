@@ -115,6 +115,7 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
       )}
       <p className="muted hint">
         {hasLevels && `"Fördela jämnt" gör lika starka lag. "Fördela efter nivå" lägger de ${HARD_TEAM_SIZE} bästa (inkl. målvakt) i Svår och resten i Lätt/Mellan. `}
+        Har en kallad spelare tackat nej? Tryck på <b>Nej</b> på kortet – det räknas fortfarande som en kallelse i statistiken.
         Dra spelarkorten mellan lagen – eller tryck på ett kort och sedan på ett lag (fungerar i mobilen).
       </p>
 
@@ -150,7 +151,10 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
                     )}
                   </div>
                 ) : (
-                  <b>{col === POOL ? "Ej uttagna" : "Kan inte"}</b>
+                  <div className="lane-title">
+                    <b>{col === POOL ? "Ej kallade" : "Tackat nej"}</b>
+                    <small className="muted">{col === POOL ? "räknas inte" : "räknas som kallelse"}</small>
+                  </div>
                 )}
                 <span>{ps.length} st{team && POSITION_ORDER.filter((pos) => ps.some((p) => p.position === pos)).map((pos) => ` · ${pos} ${ps.filter((p) => p.position === pos).length}`).join("")}</span>
                 {team && ps.length > 0 && <meter min={0} max={5} value={strength(ps) / ps.length} title="Snittnivå" />}
@@ -165,6 +169,15 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
                     className={picked === p.id ? "picked" : ""}
                   >
                     <PlayerCard player={p} compact />
+                    {col !== POOL && (
+                      <button
+                        className={`decline${col === OUT ? " undo" : ""}`}
+                        title={col === OUT ? "Ångra – tillbaka till ej kallade" : "Spelaren har tackat nej (räknas som kallelse)"}
+                        onClick={(e) => { e.stopPropagation(); move(p.id, col === OUT ? POOL : OUT); }}
+                      >
+                        {col === OUT ? "↩" : "Nej"}
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>

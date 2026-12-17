@@ -47,7 +47,7 @@ Utan `.env.local` körs appen med påhittad testdata (märkt "Testdata" uppe til
 | Lista | Används till |
 |---|---|
 | **Team 16 Spelare** | Spelarna. `Title` = hela namnet, nivå från *Nivå överlag* (annars snittet av de fyra nivåerna), vårdnadshavare = *Förälder 1/2 e-post*, *Slutat* döljer spelaren (likaså namn som innehåller "(17"). Appen uppdaterar *Antal kallelser* / *Antal matcher* precis som Power Appen gjorde. |
-| **Matcher** | **En rad per spelare och match.** En match = alla rader med samma `Title` (motståndaren i seriematch, annars platsen/arrangören) och *Datum*. *Svarat* Ja/Reserv = med i laget, Nej = kan inte. Tillagda textkolumner: **Lag** (t.ex. "Lag 1 · Svår" – lag och svårighetsgrad) och **Typ** (Poolspel/Seriematch/Träningsmatch/Cup). |
+| **Matcher** | **En rad per spelare och match.** En match = alla rader med samma `Title` (motståndaren i seriematch, annars platsen/arrangören) och *Datum*. *Svarat* Ja/Reserv = med i laget, Nej = tackat nej (räknas ändå som kallelse). Varje rad är alltså en kallelse – fliken **Statistik** räknar kallad, spelat och tackat nej per spelare ur listan. Tillagda textkolumner: **Lag** (t.ex. "Lag 1 · Svår" – lag och svårighetsgrad) och **Typ** (Poolspel/Seriematch/Träningsmatch/Cup). |
 | **Motståndare** | Namnförslag och logga i matchlistan. |
 | **THH Cup_1** | Används inte av den här appen ännu (cupanmälan, gruppindelning och spelschema finns kvar i Power Appen). |
 
