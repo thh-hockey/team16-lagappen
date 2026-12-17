@@ -1,4 +1,4 @@
-import { getGraphToken } from "../auth";
+import { getGraphToken, getTokenSilent } from "../auth";
 import { config, lists } from "../config";
 import type { Callup, Match, Opponent, Player } from "../types";
 import type { DataSource } from "./source";
@@ -242,6 +242,43 @@ export const graphSource: DataSource = {
     return (await matchRows(matchId)).map(toCallup);
   },
 };
+
+// --- Bilder ----------------------------------------------------------------------------------
+// Bilder i SharePoint (bildkolumner, BildLink) kräver SharePoint-inloggning, som webbläsaren inte skickar
+// när appen ligger på en annan adress. De hämtas därför med den inloggades token:
+//   1. Graph: /shares/{url}/driveItem ger en tillfällig nedladdningsadress (bilder i t.ex. Webbplatstillgångar).
+//   2. SharePoint REST, om behörigheten SharePoint → AllSites.Read är godkänd (bilder sparade som bilagor).
+
+const imageCache = new Map<string, Promise<string | undefined>>();
+const shareId = (url: string) => "u!" + btoa(unescape(encodeURIComponent(url))).replace(/=+$/, "").replace(/\//g, "_").replace(/\+/g, "-");
+
+async function loadImage(url: string): Promise<string | undefined> {
+  const u = new URL(url);
+  if (!u.hostname.endsWith(".sharepoint.com")) return url;
+  try {
+    const item = await graph<{ "@microsoft.graph.downloadUrl"?: string }>(`/shares/${shareId(u.href)}/driveItem`);
+    if (item["@microsoft.graph.downloadUrl"]) return item["@microsoft.graph.downloadUrl"];
+  } catch { /* prova SharePoint REST */ }
+  const token = await getTokenSilent([`https://${u.hostname}/AllSites.Read`]);
+  const site = config.site?.split(":")[1];
+  if (!token || !site) return undefined;
+  const path = decodeURIComponent(u.pathname).replace(/'/g, "''");
+  const res = await fetch(`https://${u.hostname}${site}/_api/web/GetFileByServerRelativePath(decodedurl='${encodeURIComponent(path)}')/$value`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return res.ok ? URL.createObjectURL(await res.blob()) : undefined;
+}
+
+/** Ger en adress som går att visa i <img>, eller undefined om bilden inte gick att hämta. */
+export function resolveImage(url: string): Promise<string | undefined> {
+  if (!imageCache.has(url)) {
+    imageCache.set(url, loadImage(url).catch(() => undefined).then((img) => {
+      if (!img) console.warn("Lagappen: bilden kunde inte hämtas:", url);
+      return img;
+    }));
+  }
+  return imageCache.get(url)!;
+}
 
 /** Skickar kallelsen som mejl från den inloggade ledarens egen brevlåda. */
 export async function sendMail(to: string[], subject: string, html: string) {

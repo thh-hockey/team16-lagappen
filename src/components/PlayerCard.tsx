@@ -1,5 +1,6 @@
 import type { Player, PlayerStats } from "../types";
 import { POSITION_LABEL } from "../types";
+import { SpImage } from "./SpImage";
 
 const initials = (p: Player) => (p.firstName[0] ?? "") + (p.lastName[0] ?? "");
 
@@ -12,7 +13,7 @@ export function PlayerCard({ player, stats, onClick, compact }: { player: Player
         <span className="idol-pos">{player.position}</span>
       </div>
       <div className="idol-photo">
-        {player.photoUrl ? <img src={player.photoUrl} alt="" /> : <span className="idol-initials">{initials(player)}</span>}
+        <SpImage src={player.photoUrl} fallback={<span className="idol-initials">{initials(player)}</span>} />
         <img className="idol-logo" src="logo.png" alt="" />
       </div>
       <div className="idol-name">

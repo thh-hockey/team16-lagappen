@@ -34,6 +34,17 @@ export async function initAuth(): Promise<{ inTeams: boolean }> {
 
 let pendingLogin: Promise<string> | null = null;
 
+/** Token för andra resurser än Graph (t.ex. SharePoint) – bara tyst, aldrig en inloggningsruta. */
+export async function getTokenSilent(scopes: string[]): Promise<string | null> {
+  const account = pca?.getActiveAccount() ?? pca?.getAllAccounts()[0];
+  if (!pca || !account) return null;
+  try {
+    return (await pca.acquireTokenSilent({ scopes, account })).accessToken;
+  } catch {
+    return null;
+  }
+}
+
 export async function getGraphToken(): Promise<string> {
   if (!pca) throw new Error("Inloggningen är inte konfigurerad (VITE_CLIENT_ID saknas).");
   const account = pca.getActiveAccount() ?? pca.getAllAccounts()[0];
