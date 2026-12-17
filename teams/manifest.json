@@ -1,0 +1,63 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.19/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.19",
+  "version": "1.0.0",
+  "id": "{{TEAMS_APP_ID}}",
+  "developer": {
+    "name": "THH Team 16",
+    "websiteUrl": "{{APP_URL}}",
+    "privacyUrl": "{{APP_URL}}",
+    "termsOfUseUrl": "{{APP_URL}}"
+  },
+  "name": {
+    "short": "THH Lagappen",
+    "full": "THH Team 16 – Lagappen"
+  },
+  "description": {
+    "short": "Spelare, matcher och kallelser för THH Team 16.",
+    "full": "Idolkort för spelarna, lagbygge och kallelser till poolspel och matcher. Data i lagets SharePoint-listor."
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "accentColor": "#C8102E",
+  "staticTabs": [
+    {
+      "entityId": "matcher",
+      "name": "Matcher",
+      "contentUrl": "{{APP_URL}}#matcher",
+      "scopes": [
+        "personal"
+      ]
+    },
+    {
+      "entityId": "spelare",
+      "name": "Spelare",
+      "contentUrl": "{{APP_URL}}#spelare",
+      "scopes": [
+        "personal"
+      ]
+    }
+  ],
+  "configurableTabs": [
+    {
+      "configurationUrl": "{{APP_URL}}#matcher",
+      "canUpdateConfiguration": false,
+      "scopes": [
+        "team",
+        "groupChat"
+      ]
+    }
+  ],
+  "permissions": [
+    "identity"
+  ],
+  "validDomains": [
+    "{{APP_DOMAIN}}"
+  ],
+  "webApplicationInfo": {
+    "id": "{{CLIENT_ID}}",
+    "resource": "api://{{APP_DOMAIN}}/{{CLIENT_ID}}"
+  }
+}
