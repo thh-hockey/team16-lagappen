@@ -147,3 +147,4 @@ label.inline select { padding: 6px 8px; border-radius: 8px; border: 1px solid va
   .match-actions { width: 100%; justify-content: flex-end; }
   .board { grid-template-columns: 1fr !important; }
 }
+.login { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 64px 16px; text-align: center; }
