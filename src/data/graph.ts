@@ -168,27 +168,30 @@ const rowKey = (f: Record<string, unknown>) => matchKey(str(f[R.title]) ?? "", y
 const splitKey = (key: string) => { const i = key.lastIndexOf("|"); return { title: key.slice(0, i), day: key.slice(i + 1) }; };
 const guessKind = (t: string): Match["kind"] => (/cup/i.test(t) ? "Cup" : /pool/i.test(t) ? "Poolspel" : /träning/i.test(t) ? "Träningsmatch" : "Seriematch");
 
-const toMatch = (key: string): Match => {
+const KINDS: Match["kind"][] = ["Poolspel", "Seriematch", "Träningsmatch", "Cup"];
+const toKind = (v: string | undefined, title: string) => KINDS.find((k) => k.toLowerCase() === v?.trim().toLowerCase()) ?? guessKind(title);
+
+const toMatch = (key: string, kindValue?: string): Match => {
   const { title, day } = splitKey(key);
-  return { id: key, title, opponent: title, kind: guessKind(title), date: new Date(`${day}T09:00`).toISOString() };
+  return { id: key, title, opponent: title, kind: toKind(kindValue, title), date: new Date(`${day}T09:00`).toISOString() };
 };
 
 const PLAYED = ["Ja", "Reserv"];
 const lookupId = (f: Record<string, unknown>) => str(f[`${R.player}LookupId`]) ?? "";
 
 /** Svarat Ja/Reserv = med i laget. Nej (eller tomt) = kan inte – Power Appen sätter även Nej på nya rader. */
-/** Kolumnen för lag i "Matcher", om den finns (internt namn). Slås upp en gång via listans kolumner. */
-let teamColumn: Promise<string | null> | null = null;
-const findTeamColumn = () => {
-  const wanted = R.team?.toLowerCase();
-  if (!wanted) return Promise.resolve(null);
-  teamColumn ??= (async () => {
-    const cols = await graph<{ value: { name: string; displayName: string }[] }>(
-      `/sites/${await site()}/lists/${encodeURIComponent(lists.matchRows.name)}/columns?$select=name,displayName`);
-    return cols.value.find((c) => c.name.toLowerCase() === wanted || c.displayName.toLowerCase() === wanted)?.name ?? null;
-  })().catch(() => null);
-  return teamColumn;
+/** Kolumner som lagts till i efterhand i "Matcher" (Lag, Typ) – internt namn, eller null om de saknas. */
+let matchColumnNames: Promise<{ name: string; displayName: string }[]> | null = null;
+const findMatchColumn = async (wanted: string | null) => {
+  if (!wanted) return null;
+  matchColumnNames ??= (async () =>
+    (await graph<{ value: { name: string; displayName: string }[] }>(
+      `/sites/${await site()}/lists/${encodeURIComponent(lists.matchRows.name)}/columns?$select=name,displayName`)).value)().catch(() => []);
+  const w = wanted.toLowerCase();
+  return (await matchColumnNames).find((c) => c.name.toLowerCase() === w || c.displayName.toLowerCase() === w)?.name ?? null;
 };
+const findTeamColumn = () => findMatchColumn(R.team);
+const findKindColumn = () => findMatchColumn(R.kind);
 
 const toCallup = ({ id, fields: f }: Item, teamCol: string | null): Callup => {
   const answer = str(f[R.answered]);
@@ -237,19 +240,31 @@ export const graphSource: DataSource = {
   },
   async savePlayer(p) { return { ...p, id: await upsert(lists.players.name, p.id, fromPlayer(p)) }; },
 
-  listMatches: async () => [...new Set((await matchRows()).map((r) => rowKey(r.fields)))].map(toMatch),
+  async listMatches() {
+    const [rows, kindCol] = await Promise.all([matchRows(), findKindColumn()]);
+    const kinds = new Map<string, string | undefined>();
+    for (const r of rows) {
+      const k = rowKey(r.fields);
+      if (!kinds.get(k)) kinds.set(k, kindCol ? str(r.fields[kindCol]) : undefined);
+    }
+    return [...kinds].map(([key, kind]) => toMatch(key, kind));
+  },
 
   /**
-   * Typ, samling, plats och info finns inga kolumner för – de följer bara med till kallelsen.
-   * En ny match blir en rad i listan först när uttagningen sparas.
+   * Samling, plats och info finns inga kolumner för – de följer bara med till kallelsen. Typen sparas i
+   * kolumnen Typ om den finns. En ny match blir rader i listan först när uttagningen sparas.
    */
   async saveMatch(m) {
     const day = new Date(m.date).toLocaleDateString("sv-SE");
     const key = matchKey(m.title.trim(), day);
-    if (!m.id.startsWith("new") && m.id !== key) {
+    if (!m.id.startsWith("new")) {
+      const kindCol = await findKindColumn();
       const base = await listPath(lists.matchRows.name);
       const rows = await matchRows(m.id);
-      await Promise.all(rows.map((r) => graph(`${base}/${r.id}/fields`, { method: "PATCH", body: JSON.stringify({ [R.title]: m.title.trim(), [R.date]: spDate(day) }) })));
+      const fields: Record<string, unknown> = { [R.title]: m.title.trim(), [R.date]: spDate(day) };
+      if (kindCol) fields[kindCol] = m.kind;
+      const changed = (r: Item) => m.id !== key || (kindCol && str(r.fields[kindCol]) !== m.kind);
+      await Promise.all(rows.filter(changed).map((r) => graph(`${base}/${r.id}/fields`, { method: "PATCH", body: JSON.stringify(fields) })));
     }
     return { ...m, title: m.title.trim(), opponent: m.title.trim(), id: key };
   },
@@ -267,13 +282,17 @@ export const graphSource: DataSource = {
     return rows.map((r) => toCallup(r, teamCol));
   },
 
-  canSaveTeams: async () => !!(await findTeamColumn()),
+  matchColumns: async () => {
+    const [team, kind] = await Promise.all([findTeamColumn(), findKindColumn()]);
+    return { team: !!team, kind: !!kind };
+  },
 
   /** Lägger till, ändrar och tar bort rader så att listan speglar uttagningen. Räknarna följer med. */
-  async saveCallups(matchId, wanted) {
+  async saveCallups(match, wanted) {
+    const matchId = match.id;
     const base = await listPath(lists.matchRows.name);
     const { title, day } = splitKey(matchId);
-    const [rows, teamCol] = await Promise.all([matchRows(matchId), findTeamColumn()]);
+    const [rows, teamCol, kindCol] = await Promise.all([matchRows(matchId), findTeamColumn(), findKindColumn()]);
     const deltas = new Map<string, { callups: number; games: number }>();
     const bump = (id: string, callups: number, games: number) => {
       const d = deltas.get(id) ?? { callups: 0, games: 0 };
@@ -304,7 +323,7 @@ export const graphSource: DataSource = {
       const playedNow = PLAYED.includes(answer) ? 1 : 0;
       if (!row) {
         bump(c.playerId, 1, playedNow);
-        ops.push(graph(base, { method: "POST", body: JSON.stringify({ fields: { ...fields, [R.title]: title, [R.date]: spDate(day), [`${R.player}LookupId`]: c.playerId, [R.called]: "Ja" } }) }));
+        ops.push(graph(base, { method: "POST", body: JSON.stringify({ fields: { ...fields, [R.title]: title, [R.date]: spDate(day), [`${R.player}LookupId`]: c.playerId, [R.called]: "Ja", ...(kindCol ? { [kindCol]: match.kind } : {}) } }) }));
       } else if (before !== answer || (teamCol && str(row.fields[teamCol]) !== (c.team || undefined))) {
         bump(c.playerId, 0, playedNow - (PLAYED.includes(before ?? "") ? 1 : 0));
         ops.push(graph(`${base}/${row.id}/fields`, { method: "PATCH", body: JSON.stringify(fields) }));

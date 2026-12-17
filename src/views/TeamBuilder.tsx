@@ -3,106 +3,157 @@ import { PlayerCard } from "../components/PlayerCard";
 import { data } from "../data";
 import { sendMail } from "../data/graph";
 import { useMockData } from "../config";
-import { balanceTeams, strength } from "../teamBalance";
-import type { Match, Player } from "../types";
-import { POSITION_ORDER } from "../types";
+import { HARD_TEAM_SIZE, balanceTeams, parseTeam, splitByLevel, strength, teamLabel } from "../teamBalance";
+import type { Match, Player, TeamLevel } from "../types";
+import { isEvent, POSITION_ORDER, TEAM_LEVELS } from "../types";
 
-const POOL = "Ej uttagna";
-const OUT = "Kan inte";
-const teamNames = (n: number) => Array.from({ length: n }, (_, i) => `Lag ${i + 1}`);
+const POOL = "pool";
+const OUT = "out";
+
+/** Ett lag i uttagningen. `key` är stabil (så att spelare inte byter lag när ett annat lag tas bort). */
+interface Team { key: string; level: TeamLevel }
+let nextKey = 1;
+const newTeam = (level: TeamLevel): Team => ({ key: `t${nextKey++}`, level });
+
+/** Poolspel, cup och träning: ett Svår- och ett Lätt/Mellan-lag. Seriematch: ett lag utan nivå. */
+const defaultTeams = (m: Match): Team[] => (isEvent(m.kind) ? [newTeam("Svår"), newTeam("Lätt/Mellan")] : [newTeam("")]);
+
+const levelClass = (l: TeamLevel) => (l === "Svår" ? "level-hard" : l ? "level-easy" : "level-none");
 
 export function TeamBuilder({ match, players, onBack }: { match: Match; players: Player[]; onBack: () => void }) {
   const active = useMemo(() => players.filter((p) => p.active), [players]);
-  const [teamCount, setTeamCount] = useState(match.kind === "Poolspel" ? 2 : 1);
+  const [teams, setTeams] = useState<Team[]>(() => defaultTeams(match));
   const [where, setWhere] = useState<Record<string, string>>({});
   const [picked, setPicked] = useState<string | null>(null);
   const [saving, setSaving] = useState<"" | "sparar" | "sparat">("");
   const [showCallup, setShowCallup] = useState(false);
   const [canSaveTeams, setCanSaveTeams] = useState(true);
 
-  useEffect(() => { data.canSaveTeams().then(setCanSaveTeams); }, []);
+  useEffect(() => { data.matchColumns().then((c) => setCanSaveTeams(c.team)); }, []);
 
   useEffect(() => {
     data.listCallups(match.id).then((cs) => {
       if (!cs.length) return;
+      // Lagen läses ur texten i kolumnen Lag, t.ex. "Lag 2 · Svår".
+      const parsed = cs.filter((c) => c.status !== "Kan inte").map((c) => parseTeam(c.team));
+      const count = Math.max(1, ...parsed.map((t) => t.index + 1));
+      const loaded = Array.from({ length: count }, (_, i) => newTeam(parsed.find((t) => t.index === i)?.level ?? ""));
       const w: Record<string, string> = {};
-      for (const c of cs) w[c.playerId] = c.status === "Kan inte" ? OUT : c.team;
+      for (const c of cs) w[c.playerId] = c.status === "Kan inte" ? OUT : loaded[parseTeam(c.team).index].key;
+      setTeams(loaded);
       setWhere(w);
-      setTeamCount(Math.max(1, new Set(cs.filter((c) => c.status !== "Kan inte").map((c) => c.team)).size));
     });
   }, [match.id]);
 
-  const columns = [...teamNames(teamCount), POOL, OUT];
-  // Spelare i ett lag som inte längre finns (färre lag valt) hamnar bland ej uttagna.
-  const colOf = (id: string) => (columns.includes(where[id]) ? where[id] : POOL);
+  const teamKeys = teams.map((t) => t.key);
+  // Spelare i ett lag som tagits bort hamnar bland ej uttagna.
+  const colOf = (id: string) => (where[id] === OUT || teamKeys.includes(where[id]) ? where[id] : POOL);
   const inCol = (col: string) => active.filter((p) => colOf(p.id) === col);
+  const changed = () => setSaving("");
 
-  const move = (id: string, col: string) => { setWhere((w) => ({ ...w, [id]: col })); setPicked(null); setSaving(""); };
+  const move = (id: string, col: string) => { setWhere((w) => ({ ...w, [id]: col })); setPicked(null); changed(); };
+  const addTeam = (level: TeamLevel) => { setTeams((ts) => [...ts, newTeam(level)]); changed(); };
+  const removeTeam = (key: string) => { setTeams((ts) => ts.filter((t) => t.key !== key)); changed(); };
+  const setLevel = (key: string, level: TeamLevel) => { setTeams((ts) => ts.map((t) => (t.key === key ? { ...t, level } : t))); changed(); };
 
-  const autoBalance = () => {
+  const autoSplit = (byLevel: boolean) => {
+    if (!teams.length) return;
     const available = active.filter((p) => where[p.id] !== OUT);
-    const teams = balanceTeams(available, teamCount);
+    const split = byLevel ? splitByLevel(available, teams.map((t) => t.level)) : balanceTeams(available, teams.length);
     const w: Record<string, string> = Object.fromEntries(active.filter((p) => where[p.id] === OUT).map((p) => [p.id, OUT]));
-    teams.forEach((t, i) => t.forEach((p) => (w[p.id] = `Lag ${i + 1}`)));
+    split.forEach((ps, i) => ps.forEach((p) => (w[p.id] = teams[i].key)));
     setWhere(w);
-    setSaving("");
+    changed();
   };
+
+  const labelOf = (key: string) => { const i = teamKeys.indexOf(key); return teamLabel(i, teams[i].level); };
 
   const save = async () => {
     setSaving("sparar");
     await data.saveCallups(
-      match.id,
-      active.filter((p) => where[p.id] && where[p.id] !== POOL).map((p) => ({
+      match,
+      active.filter((p) => colOf(p.id) !== POOL).map((p) => ({
         matchId: match.id, playerId: p.id,
-        team: where[p.id] === OUT ? "" : where[p.id],
-        status: where[p.id] === OUT ? "Kan inte" : "Kallad",
+        team: colOf(p.id) === OUT ? "" : labelOf(colOf(p.id)),
+        status: colOf(p.id) === OUT ? "Kan inte" : "Kallad",
       })),
     );
     setSaving("sparat");
   };
 
+  const lanes = [...teams.map((t) => t.key), POOL, OUT];
+  const hasLevels = teams.some((t) => t.level);
+
   return (
     <section>
       <div className="toolbar">
         <button className="btn ghost" onClick={onBack}>← Matcher</button>
-        <h2>{match.title} <small>{new Date(match.date).toLocaleDateString("sv-SE", { weekday: "long", day: "numeric", month: "long" })}</small></h2>
+        <h2>{match.title} <small>{match.kind} · {new Date(match.date).toLocaleDateString("sv-SE", { weekday: "long", day: "numeric", month: "long" })}</small></h2>
       </div>
       <div className="toolbar">
-        <label className="inline">Antal lag
-          <select value={teamCount} onChange={(e) => setTeamCount(Number(e.target.value))}>
-            {[1, 2, 3, 4].map((n) => <option key={n}>{n}</option>)}
-          </select>
-        </label>
-        <button className="btn" onClick={autoBalance}>⚖️ Fördela jämnt</button>
-        <button className="btn" onClick={() => { setWhere({}); setSaving(""); }}>Rensa</button>
+        <span className="muted">Lägg till lag:</span>
+        {TEAM_LEVELS.map((l) => (
+          <button key={l} className={`btn add-team ${levelClass(l)}`} onClick={() => addTeam(l)}>+ {l}</button>
+        ))}
+        {!isEvent(match.kind) && <button className="btn" onClick={() => addTeam("")}>+ Lag</button>}
+        <button className="btn" onClick={() => autoSplit(false)} title="Lika starka lag, oavsett lagens nivå.">⚖️ Fördela jämnt</button>
+        {hasLevels && (
+          <button className="btn" onClick={() => autoSplit(true)} title={`Svår-lag: de ${HARD_TEAM_SIZE} bästa inkl. bästa målvakten. Övriga lag: jämn fördelning.`}>
+            🏆 Fördela efter nivå
+          </button>
+        )}
+        <button className="btn" onClick={() => { setWhere({}); changed(); }}>Rensa</button>
         <span className="spacer" />
         <button className="btn" onClick={save} disabled={saving === "sparar"}>{saving === "sparat" ? "✓ Sparat" : saving === "sparar" ? "Sparar…" : "Spara uttagning"}</button>
         <button className="btn primary" onClick={() => setShowCallup(true)}>✉️ Skapa kallelse</button>
       </div>
-      {!canSaveTeams && teamCount > 1 && (
+      {!canSaveTeams && (teams.length > 1 || hasLevels) && (
         <p className="error">
           Lagindelningen sparas inte – listan <b>Matcher</b> saknar kolumnen <b>Lag</b>. Uttagningen sparas, men alla
           hamnar i Lag 1 när du öppnar matchen igen. Skapa en textkolumn som heter <b>Lag</b> i listan Matcher.
         </p>
       )}
-      <p className="muted hint">Dra spelarkorten mellan lagen – eller tryck på ett kort och sedan på ett lag (fungerar i mobilen).</p>
+      <p className="muted hint">
+        {hasLevels && `"Fördela jämnt" gör lika starka lag. "Fördela efter nivå" lägger de ${HARD_TEAM_SIZE} bästa (inkl. målvakt) i Svår och resten i Lätt/Mellan. `}
+        Dra spelarkorten mellan lagen – eller tryck på ett kort och sedan på ett lag (fungerar i mobilen).
+      </p>
 
-      <div className="board" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(180px, 1fr))` }}>
-        {columns.map((col) => {
+      <div className="board" style={{ gridTemplateColumns: `repeat(${lanes.length}, minmax(200px, 1fr))` }}>
+        {lanes.map((col) => {
           const ps = inCol(col);
-          const isTeam = col.startsWith("Lag");
+          const team = teams.find((t) => t.key === col);
+          const i = team ? teams.indexOf(team) : -1;
           return (
             <div
               key={col}
-              className={`lane${isTeam ? " team" : ""}${col === OUT ? " out" : ""}${picked ? " target" : ""}`}
+              className={`lane${team ? ` team ${levelClass(team.level)}` : ""}${col === OUT ? " out" : ""}${picked ? " target" : ""}`}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => move(e.dataTransfer.getData("text/plain"), col)}
               onClick={() => picked && move(picked, col)}
             >
               <header>
-                <b>{col}</b>
-                <span>{ps.length} st{isTeam && POSITION_ORDER.filter((pos) => ps.some((p) => p.position === pos)).map((pos) => ` · ${pos} ${ps.filter((p) => p.position === pos).length}`).join("")}</span>
-                {isTeam && ps.length > 0 && <meter min={0} max={5} value={strength(ps) / ps.length} title="Snittnivå" />}
+                {team ? (
+                  <div className="lane-title">
+                    <b>Lag {i + 1}</b>
+                    <select
+                      className={`level-tag ${levelClass(team.level)}`}
+                      value={team.level}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={(e) => setLevel(team.key, e.target.value as TeamLevel)}
+                      aria-label={`Nivå för lag ${i + 1}`}
+                    >
+                      {TEAM_LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
+                      <option value="">Ingen nivå</option>
+                    </select>
+                    {teams.length > 1 && (
+                      <button className="lane-remove" title="Ta bort laget (spelarna hamnar bland ej uttagna)" onClick={(e) => { e.stopPropagation(); removeTeam(team.key); }}>×</button>
+                    )}
+                  </div>
+                ) : (
+                  <b>{col === POOL ? "Ej uttagna" : "Kan inte"}</b>
+                )}
+                <span>{ps.length} st{team && POSITION_ORDER.filter((pos) => ps.some((p) => p.position === pos)).map((pos) => ` · ${pos} ${ps.filter((p) => p.position === pos).length}`).join("")}</span>
+                {team && ps.length > 0 && <meter min={0} max={5} value={strength(ps) / ps.length} title="Snittnivå" />}
               </header>
               <div className="lane-cards">
                 {ps.map((p) => (
@@ -122,34 +173,41 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
         })}
       </div>
 
-      {showCallup && <CallupDialog match={match} players={active} where={where} teams={teamNames(teamCount)} onClose={() => setShowCallup(false)} />}
+      {showCallup && (
+        <CallupDialog
+          match={match}
+          players={active}
+          teams={teams.map((t, i) => ({ label: teamLabel(i, t.level), players: inCol(t.key) }))}
+          onClose={() => setShowCallup(false)}
+        />
+      )}
     </section>
   );
 }
 
-function CallupDialog({ match, players, where, teams, onClose }: { match: Match; players: Player[]; where: Record<string, string>; teams: string[]; onClose: () => void }) {
+function CallupDialog({ match, players, teams, onClose }: { match: Match; players: Player[]; teams: { label: string; players: Player[] }[]; onClose: () => void }) {
   const date = new Date(match.date).toLocaleDateString("sv-SE", { weekday: "long", day: "numeric", month: "long" });
   const text = [
-    `Kallelse: ${match.title}`,
+    `Kallelse: ${match.kind === "Seriematch" ? match.title : `${match.kind} – ${match.title}`}`,
     `${date[0].toUpperCase() + date.slice(1)}${match.meetTime ? `, samling kl ${match.meetTime}` : ""}${match.venue ? ` – ${match.venue}` : ""}`,
     "",
-    ...teams.flatMap((t) => {
-      const ps = players.filter((p) => where[p.id] === t);
-      return ps.length ? [`${t}:`, ...ps.map((p) => `  #${p.number ?? "–"} ${p.firstName} ${p.lastName}${p.position === "MV" ? " (MV)" : ""}`), ""] : [];
-    }),
+    ...teams.flatMap((t) =>
+      t.players.length ? [`${t.label}:`, ...t.players.map((p) => `  #${p.number ?? "–"} ${p.firstName} ${p.lastName}${p.position === "MV" ? " (MV)" : ""}`), ""] : []),
     match.notes ?? "",
     "",
     "Meddela snarast om ditt barn inte kan delta. /Ledarna THH Team 16",
   ].join("\n");
   const [body, setBody] = useState(text);
   const [status, setStatus] = useState("");
-  const emails = [...new Set(players.filter((p) => teams.includes(where[p.id])).flatMap((p) => p.guardianEmails))];
+  const called = new Set(teams.flatMap((t) => t.players.map((p) => p.id)));
+  const emails = [...new Set(players.filter((p) => called.has(p.id)).flatMap((p) => p.guardianEmails))];
+  const subject = `Kallelse: ${match.title}`;
 
   const send = async () => {
-    if (useMockData) { window.location.href = `mailto:?bcc=${emails.join(",")}&subject=${encodeURIComponent("Kallelse: " + match.title)}&body=${encodeURIComponent(body)}`; return; }
+    if (useMockData) { window.location.href = `mailto:?bcc=${emails.join(",")}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`; return; }
     setStatus("Skickar…");
     try {
-      await sendMail(emails, `Kallelse: ${match.title}`, `<pre style="font:15px/1.5 system-ui">${body.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!)}</pre>`);
+      await sendMail(emails, subject, `<pre style="font:15px/1.5 system-ui">${body.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!)}</pre>`);
       setStatus(`✓ Skickat till ${emails.length} adresser`);
     } catch (e) { setStatus("Kunde inte skicka: " + (e as Error).message); }
   };

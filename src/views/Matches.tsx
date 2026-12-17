@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SpImage } from "../components/SpImage";
 import { useMockData } from "../config";
+import { data } from "../data";
 import type { Match, MatchKind, Opponent, Player } from "../types";
+import { isEvent } from "../types";
 import { TeamBuilder } from "./TeamBuilder";
 
 const KINDS: MatchKind[] = ["Poolspel", "Seriematch", "Träningsmatch", "Cup"];
@@ -11,6 +13,9 @@ export function Matches({ matches, players, opponents, onSave }: { matches: Matc
   const [selected, setSelected] = useState<Match | null>(null);
   const [editing, setEditing] = useState<Match | null>(null);
   const [today] = useState(() => new Date().toLocaleDateString("sv-SE"));
+  const [canSaveKind, setCanSaveKind] = useState(true);
+
+  useEffect(() => { data.matchColumns().then((c) => setCanSaveKind(c.kind)); }, []);
 
   if (selected) return <TeamBuilder match={selected} players={players} onBack={() => setSelected(null)} />;
 
@@ -54,15 +59,21 @@ export function Matches({ matches, players, opponents, onSave }: { matches: Matc
             onSubmit={async (e) => { e.preventDefault(); await onSave(editing); setEditing(null); }}
           >
             <h3>{editing.id === "new" ? "Ny match" : "Ändra match"}</h3>
-            {/* I SharePoint är matchens namn = motståndaren (Title i listan Matcher). */}
-            <label>Motståndare
-              <input required list="opponents" value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value, opponent: e.target.value })} />
-              <datalist id="opponents">{opponents.map((o) => <option key={o.name} value={o.name} />)}</datalist>
-            </label>
             <label>Typ
               <select value={editing.kind} onChange={(e) => setEditing({ ...editing, kind: e.target.value as MatchKind })}>
                 {KINDS.map((k) => <option key={k}>{k}</option>)}
               </select>
+            </label>
+            {/* Namnet sparas som Title i listan Matcher: motståndaren i seriematch, annars platsen/arrangören. */}
+            <label>{isEvent(editing.kind) ? "Plats / arrangör" : "Motståndare"}
+              <input
+                required
+                list="opponents"
+                placeholder={isEvent(editing.kind) ? "t.ex. Haninge eller Hammarby IF" : "t.ex. Djurgården"}
+                value={editing.title}
+                onChange={(e) => setEditing({ ...editing, title: e.target.value, opponent: e.target.value })}
+              />
+              <datalist id="opponents">{opponents.map((o) => <option key={o.name} value={o.name} />)}</datalist>
             </label>
             <div className="row">
               <label>Datum<input type="date" value={editing.date.slice(0, 10)} onChange={(e) => setEditing({ ...editing, date: new Date(e.target.value + "T09:00").toISOString() })} /></label>
@@ -70,7 +81,12 @@ export function Matches({ matches, players, opponents, onSave }: { matches: Matc
             </div>
             <label>Plats<input value={editing.venue ?? ""} onChange={(e) => setEditing({ ...editing, venue: e.target.value })} /></label>
             <label>Info till föräldrar<textarea rows={3} value={editing.notes ?? ""} onChange={(e) => setEditing({ ...editing, notes: e.target.value })} /></label>
-            {!useMockData && <p className="muted">Typ, samling, plats och info sparas inte i SharePoint – de följer bara med i kallelsen.</p>}
+            {!useMockData && (
+              <p className="muted">
+                Samling, plats och info sparas inte i SharePoint – de följer bara med i kallelsen.
+                {!canSaveKind && <> <b>Typen sparas inte heller</b> – skapa en textkolumn som heter <b>Typ</b> i listan Matcher.</>}
+              </p>
+            )}
             <div className="row end">
               <button type="button" className="btn" onClick={() => setEditing(null)}>Avbryt</button>
               <button className="btn primary">Spara</button>
