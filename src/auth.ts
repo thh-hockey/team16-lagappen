@@ -32,6 +32,8 @@ export async function initAuth(): Promise<{ inTeams: boolean }> {
   return { inTeams };
 }
 
+let pendingLogin: Promise<string> | null = null;
+
 export async function getGraphToken(): Promise<string> {
   if (!pca) throw new Error("Inloggningen är inte konfigurerad (VITE_CLIENT_ID saknas).");
   const account = pca.getActiveAccount() ?? pca.getAllAccounts()[0];
@@ -43,9 +45,18 @@ export async function getGraphToken(): Promise<string> {
   } catch (e) {
     if (!(e instanceof InteractionRequiredAuthError)) throw e;
   }
-  const res = await pca.acquireTokenPopup({ scopes: graphScopes });
-  pca.setActiveAccount(res.account);
-  return res.accessToken;
+  // Flera anrop samtidigt (spelare, matcher, motståndare) ska dela på EN inloggningsruta.
+  pendingLogin ??= pca
+    .acquireTokenPopup({ scopes: graphScopes })
+    .then((res) => {
+      pca!.setActiveAccount(res.account);
+      return res.accessToken;
+    })
+    .finally(() => (pendingLogin = null));
+  return pendingLogin;
 }
 
 export const isInTeams = () => inTeams;
+
+/** Utanför Teams måste användaren klicka på "Logga in" första gången (annars blockerar webbläsaren popupen). */
+export const needsLogin = () => !!pca && !inTeams && pca.getAllAccounts().length === 0;

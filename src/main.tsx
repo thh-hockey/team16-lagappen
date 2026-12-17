@@ -3,8 +3,21 @@ import { createRoot } from "react-dom/client";
 import "./styles.css";
 import App from "./App";
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// När inloggningspopupen kommer tillbaka från Microsoft laddas den här sidan i popupen med svaret
+// i adressen. Då ska svaret bara lämnas över till huvudfönstret – appen ska inte starta i popupen.
+const url = location.hash + location.search;
+const isAuthResponse = /[#?&](code|error)=/.test(url) && /[#?&]state=/.test(url);
+
+if (isAuthResponse) {
+  import("@azure/msal-browser/redirect-bridge").then(({ broadcastResponseToMainFrame }) =>
+    broadcastResponseToMainFrame().catch((e) => {
+      document.body.textContent = "Inloggningen misslyckades: " + (e as Error).message;
+    }),
+  );
+} else {
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+}

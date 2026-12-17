@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { initAuth } from "./auth";
+import { getGraphToken, initAuth, needsLogin } from "./auth";
 import { useMockData } from "./config";
 import { data } from "./data";
 import type { Match, Opponent, Player } from "./types";
@@ -15,21 +15,42 @@ export default function App() {
   const [opponents, setOpponents] = useState<Opponent[]>([]);
   const [error, setError] = useState("");
   const [inTeams, setInTeams] = useState(false);
+  const [login, setLogin] = useState(false);
+
+  const load = async () => {
+    try {
+      setError("");
+      const [ps, ms, os] = await Promise.all([data.listPlayers(), data.listMatches(), data.listOpponents()]);
+      setPlayers(ps);
+      setMatches(ms);
+      setOpponents(os);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
 
   useEffect(() => {
     (async () => {
       try {
         const a = await initAuth();
         setInTeams(a.inTeams);
-        const [ps, ms, os] = await Promise.all([data.listPlayers(), data.listMatches(), data.listOpponents()]);
-        setPlayers(ps);
-        setMatches(ms);
-        setOpponents(os);
+        if (needsLogin()) setLogin(true);
+        else await load();
       } catch (e) {
         setError((e as Error).message);
       }
     })();
   }, []);
+
+  const signIn = async () => {
+    try {
+      await getGraphToken();
+      setLogin(false);
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
 
   useEffect(() => { location.hash = tab; }, [tab]);
 
@@ -56,8 +77,17 @@ export default function App() {
       </header>
       <main>
         {error && <div className="error">{error}</div>}
+        {login ? (
+          <div className="login">
+            <p>Logga in med ditt konto i föreningen för att se spelare och matcher.</p>
+            <button className="btn primary" onClick={signIn}>Logga in</button>
+          </div>
+        ) : (
+          <>
         {tab === "spelare" && <Players players={players} />}
         {tab === "matcher" && <Matches matches={matches} players={players} opponents={opponents} onSave={saveMatch} />}
+          </>
+        )}
       </main>
     </div>
   );
