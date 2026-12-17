@@ -1,6 +1,6 @@
 # THH Team 16 – Lagappen
 
-Lagets egen app för **spelare (idolkort)**, **matcher** och **kallelser/lagbygge**, som flik i Microsoft Teams.
+Lagets egen app för **spelare (idolkort)**, **matcher** och **kallelser/lagbygge**, som en egen app i Microsoft Teams (ikon i vänsterspalten).
 Data ligger kvar i lagets **SharePoint-listor** – appen läser och skriver dem via Microsoft Graph med den
 inloggade ledarens egna rättigheter. Ingen Power Apps-licens och ingen egen server behövs.
 
@@ -55,8 +55,26 @@ dess interna namn i `src/config.ts` (fälten som står `null`), så börjar appe
 ## Publicera
 
 - `npm run build` → mappen `dist/` kan läggas på GitHub Pages eller Azure Static Web Apps (gratisnivå).
-- Teams: fyll i `{{...}}` i `teams/manifest.json`, zippa `manifest.json`, `color.png`, `outline.png`
-  och ladda upp i Teams administrationscenter (eller "Ladda upp en anpassad app" om det är tillåtet).
+
+### Som Teams-app i vänsterspalten
+
+Appen är en *personlig app* (`staticTabs`) med flikarna Matcher och Spelare – den hamnar i Teams
+vänsterspalt och kan fästas där. Den läggs inte som flik i en kanal eller chatt.
+
+1. Lägg upp `dist/` på en https-adress (se ovan) och lägg till adressen som redirect-URI
+   i app-registreringen, plus `brk-multihub://<domänen>`.
+2. Bygg paketet:
+   ```bash
+   APP_URL=https://<appens-adress>/ npm run teams:package
+   ```
+   → `teams/build/THH-Lagappen.zip`
+3. Ladda upp zip-filen: Teams administrationscenter → *Teams-appar* → *Hantera appar* → *Ladda upp ny app*
+   (eller i Teams: *Appar* → *Hantera dina appar* → *Ladda upp en app*, om anpassade appar är tillåtna).
+4. Fäst ikonen: högerklicka på appen i vänsterspalten → *Fäst*. För alla i laget: administrationscenter →
+   *Teams-appar* → *Konfigurationsprinciper* → lägg till appen under *Fästa appar*.
+
+Vid en ny version: höj `version` i `teams/manifest.json`, bygg paketet och ladda upp det igen.
+`id` i manifestet ska aldrig ändras – då blir det en ny app.
 
 ## Power Automate-flöden
 
