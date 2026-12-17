@@ -74,16 +74,17 @@ label.inline select { padding: 6px 8px; border-radius: 8px; border: 1px solid va
   clip-path: polygon(0 0, 100% 0, 100% 86%, 0 100%); }
 .idol-photo > img:first-child:not(.idol-logo) { width: 100%; height: 100%; object-fit: cover; }
 .idol-initials { font: 800 52px/1 system-ui; color: rgba(255,255,255,.92); letter-spacing: .02em; }
-.idol-logo { position: absolute; right: 10px; bottom: 16px; width: 34px; height: 34px; object-fit: contain; filter: drop-shadow(0 1px 3px rgba(0,0,0,.4)); }
+.idol-logo { position: absolute; right: 10px; bottom: calc(14% + 6px); /* ovanför det sneda snittet (clip-path 86 %) */ width: 34px; height: 34px; object-fit: contain; filter: drop-shadow(0 1px 3px rgba(0,0,0,.4)); }
 .idol-name { padding: 6px 14px 0; display: flex; flex-direction: column; line-height: 1.1; }
 .idol-name b { font-size: 20px; text-transform: uppercase; letter-spacing: .02em; }
 .idol-name span { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .12em; }
 .idol-tag { margin: 6px 14px 0; font-size: 12px; font-style: italic; color: var(--gold); }
-.idol-stats { margin: auto 10px 10px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); padding-top: 8px; }
+.idol-stats { container-type: inline-size; margin: auto 10px 10px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); padding-top: 8px; }
 .idol-stats div + div { border-left: 1px solid var(--line); }
 .idol-stats div { display: flex; flex-direction: column; align-items: center; }
-.idol-stats b { font-size: 15px; white-space: nowrap; }
-.idol-stats span { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; }
+.idol-stats b { font-size: min(15px, 8cqi); white-space: nowrap; }
+.idol-stats span { font-size: min(9px, 4.4cqi); color: var(--muted); text-transform: uppercase; letter-spacing: .02em;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
 .idol-badge { position: absolute; top: 46%; left: 10px; font-size: 11px; background: var(--gold-light); color: #3a2a08; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
 .idol.compact { aspect-ratio: auto; flex-direction: row; align-items: center; border-radius: 12px; box-shadow: 0 0 0 2px var(--c), var(--shadow); width: 100%; }
 .idol.compact .idol-top { position: static; order: 2; flex-direction: column; align-items: flex-end; margin-left: auto; padding: 0 10px; color: var(--ink); gap: 2px; }
