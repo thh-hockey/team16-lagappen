@@ -1,17 +1,24 @@
 import { useState } from "react";
-import type { Match, MatchKind, Player } from "../types";
+import { useMockData } from "../config";
+import type { Match, MatchKind, Opponent, Player } from "../types";
 import { TeamBuilder } from "./TeamBuilder";
 
 const KINDS: MatchKind[] = ["Poolspel", "Seriematch", "Träningsmatch", "Cup"];
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { weekday: "short", day: "numeric", month: "short" });
 
-export function Matches({ matches, players, onSave }: { matches: Match[]; players: Player[]; onSave: (m: Match) => Promise<Match> }) {
+export function Matches({ matches, players, opponents, onSave }: { matches: Match[]; players: Player[]; opponents: Opponent[]; onSave: (m: Match) => Promise<Match> }) {
   const [selected, setSelected] = useState<Match | null>(null);
   const [editing, setEditing] = useState<Match | null>(null);
+  const [today] = useState(() => new Date().toLocaleDateString("sv-SE"));
 
   if (selected) return <TeamBuilder match={selected} players={players} onBack={() => setSelected(null)} />;
 
-  const upcoming = [...matches].sort((a, b) => a.date.localeCompare(b.date));
+  const logo = (m: Match) => opponents.find((o) => o.name === (m.opponent ?? m.title))?.logoUrl;
+
+  // Kommande matcher först (närmast överst), sedan tidigare matcher (senaste överst).
+  const isPast = (m: Match) => new Date(m.date).toLocaleDateString("sv-SE") < today;
+  const upcoming = [...matches].sort((a, b) =>
+    Number(isPast(a)) - Number(isPast(b)) || (isPast(a) ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)));
   return (
     <section>
       <div className="toolbar">
@@ -25,6 +32,7 @@ export function Matches({ matches, players, onSave }: { matches: Match[]; player
               <b>{new Date(m.date).getDate()}</b>
               <span>{new Date(m.date).toLocaleDateString("sv-SE", { month: "short" })}</span>
             </div>
+            {logo(m) && <img className="match-logo" src={logo(m)} alt="" />}
             <div className="match-info">
               <span className="pill">{m.kind}</span>
               <h3>{m.title}</h3>
@@ -45,19 +53,23 @@ export function Matches({ matches, players, onSave }: { matches: Match[]; player
             onSubmit={async (e) => { e.preventDefault(); await onSave(editing); setEditing(null); }}
           >
             <h3>{editing.id === "new" ? "Ny match" : "Ändra match"}</h3>
-            <label>Rubrik<input required value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} /></label>
+            {/* I SharePoint är matchens namn = motståndaren (Title i listan Matcher). */}
+            <label>Motståndare
+              <input required list="opponents" value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value, opponent: e.target.value })} />
+              <datalist id="opponents">{opponents.map((o) => <option key={o.name} value={o.name} />)}</datalist>
+            </label>
             <label>Typ
               <select value={editing.kind} onChange={(e) => setEditing({ ...editing, kind: e.target.value as MatchKind })}>
                 {KINDS.map((k) => <option key={k}>{k}</option>)}
               </select>
             </label>
-            <label>Motståndare<input value={editing.opponent ?? ""} onChange={(e) => setEditing({ ...editing, opponent: e.target.value })} /></label>
             <div className="row">
               <label>Datum<input type="date" value={editing.date.slice(0, 10)} onChange={(e) => setEditing({ ...editing, date: new Date(e.target.value + "T09:00").toISOString() })} /></label>
               <label>Samling<input type="time" value={editing.meetTime ?? ""} onChange={(e) => setEditing({ ...editing, meetTime: e.target.value })} /></label>
             </div>
             <label>Plats<input value={editing.venue ?? ""} onChange={(e) => setEditing({ ...editing, venue: e.target.value })} /></label>
             <label>Info till föräldrar<textarea rows={3} value={editing.notes ?? ""} onChange={(e) => setEditing({ ...editing, notes: e.target.value })} /></label>
+            {!useMockData && <p className="muted">Typ, samling, plats och info sparas inte i SharePoint – de följer bara med i kallelsen.</p>}
             <div className="row end">
               <button type="button" className="btn" onClick={() => setEditing(null)}>Avbryt</button>
               <button className="btn primary">Spara</button>

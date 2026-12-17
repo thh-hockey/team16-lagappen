@@ -3,6 +3,11 @@ import { PlayerCard } from "../components/PlayerCard";
 import type { Player, Position } from "../types";
 import { POSITION_LABEL } from "../types";
 
+const dots = (level?: number) => {
+  const n = Math.min(5, Math.max(0, Math.round(level ?? 0)));
+  return "●".repeat(n) + "○".repeat(5 - n);
+};
+
 export function Players({ players }: { players: Player[] }) {
   const [filter, setFilter] = useState<Position | "alla">("alla");
   const [q, setQ] = useState("");
@@ -40,7 +45,8 @@ export function Players({ players }: { players: Player[] }) {
             <dl className="details">
               <dt>Position</dt><dd>{POSITION_LABEL[open.position]}</dd>
               <dt>Född</dt><dd>{open.birthYear ?? "–"}</dd>
-              <dt>Nivå</dt><dd>{"●".repeat(open.level ?? 0)}{"○".repeat(5 - (open.level ?? 0))}</dd>
+              <dt>Nivå</dt><dd>{dots(open.level)}{open.level != null && ` (${Math.round(open.level * 100) / 100})`}</dd>
+              <dt>Kallelser / matcher</dt><dd>{open.callupCount ?? 0} / {open.gameCount ?? 0}</dd>
               <dt>Vårdnadshavare</dt><dd>{open.guardianEmails.join(", ") || "–"}</dd>
             </dl>
             <button className="btn" onClick={() => setOpen(null)}>Stäng</button>

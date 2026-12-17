@@ -12,46 +12,67 @@ export const config = {
 export const useMockData = !config.clientId || import.meta.env.VITE_USE_MOCK === "1";
 
 /**
- * Namn på SharePoint-listorna och vilka kolumner (interna namn) som motsvarar appens fält.
- * OBS: Detta är en gissning tills vi har sett exporten av Power Appen – justera mot era listor.
+ * SharePoint-listorna och deras interna kolumnnamn, avstämda mot exporten av Power Appen "Team16app"
+ * (webbplatsen TyresHanvikenHockey). Interna namn skiljer sig från visningsnamnen: å/ä/ö och mellanslag
+ * kodas, t.ex. "Nivå skott" = "Niv_x00e5_skott".
+ *
+ * Datamodellen är Power Appens: det finns ingen separat kallelselista. Listan "Matcher" har EN RAD PER
+ * SPELARE OCH MATCH – en match är alla rader med samma Title (motståndaren) och Datum.
+ *
+ * Kolumner som är `null` finns inte i listorna idag. Skapa kolumnen i SharePoint och skriv in dess
+ * interna namn här, så läser och sparar appen den.
  */
 export const lists = {
   players: {
-    name: "Spelare",
+    name: "Team 16 Spelare",
     fields: {
-      firstName: "Fornamn",
-      lastName: "Efternamn",
+      /** Hela namnet, "Förnamn Efternamn". */
+      name: "Title",
       number: "Nummer",
-      position: "Position",
-      level: "Niva",
-      shoots: "Skjuter",
-      birthYear: "Fodelsear",
-      photoUrl: "Bild",
-      guardianEmails: "Vardnadshavare",
-      active: "Aktiv",
-      tagline: "Idolkortstext",
+      /** Beräknad kolumn (läses bara). */
+      levelOverall: "Niv_x00e5__x0020__x00f6_verlag",
+      /** Val-kolumner – snittet används om "Nivå överlag" saknar värde. */
+      levels: ["Niv_x00e5_skridskor", "Niv_x00e5_teknik", "Niv_x00e5_skott", "Niv_x00e5_speluppfattning"],
+      birthday: "F_x00f6_delsedag",
+      /** Bildkolumn (läses bara). BildLink används i första hand. */
+      photo: "Bild",
+      photoLink: "BildLink",
+      guardian1Email: "Foralder1Epost",
+      guardian2Email: "Foralder2Epost",
+      /** Ja = spelaren har slutat. */
+      quit: "Slutat",
+      /** Räknare som Power Appen höll uppdaterade – OBS: textkolumner i listan. */
+      callupCount: "Antalkallelser",
+      gameCount: "Antalmatcher",
+      /** Finns inte i listan (val-kolumnen "Line" används inte av Power Appen). Alla blir forwards. */
+      position: null as string | null,
+      shoots: null as string | null,
+      tagline: null as string | null,
     },
+    /** Power Appen döljer spelare vars namn innehåller detta (t.ex. "(17)" för spelare födda 2017). */
+    hideNameContaining: "(17",
   },
-  matches: {
+  /** En rad per spelare och match. */
+  matchRows: {
     name: "Matcher",
     fields: {
+      /** Motståndarens namn – samma som Title i listan Motståndare. */
       title: "Title",
-      kind: "Typ",
-      opponent: "Motstandare",
+      /** Endast datum. */
       date: "Datum",
-      meetTime: "Samling",
-      venue: "Plats",
-      notes: "Info",
+      /** Uppslag till "Team 16 Spelare". Skrivs som SpelareLookupId via Graph. */
+      player: "Spelare",
+      /** Val: Ja/Nej. Power Appen sätter alltid "Ja". */
+      called: "Kallad",
+      /** Val: Ja/Nej/Reserv. "Ja" och "Reserv" räknas som spelad match. Ny rad får "Nej" i Power Appen. */
+      answered: "Svarat",
+      /** Finns inte – vilket lag (Lag 1, Lag 2 …) spelaren är uttagen i sparas därför inte. */
+      team: null as string | null,
     },
   },
-  callups: {
-    name: "Kallelser",
-    fields: {
-      matchId: "MatchId",
-      playerId: "SpelareId",
-      team: "Lag",
-      status: "Status",
-    },
+  opponents: {
+    name: "Motståndare",
+    fields: { name: "Title", logo: "Logo" },
   },
 } as const;
 

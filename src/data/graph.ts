@@ -1,6 +1,6 @@
 import { getGraphToken } from "../auth";
 import { config, lists } from "../config";
-import type { Callup, Match, Player } from "../types";
+import type { Callup, Match, Opponent, Player } from "../types";
 import type { DataSource } from "./source";
 
 // SharePoint-listorna via Microsoft Graph:
@@ -54,58 +54,192 @@ async function upsert(list: string, id: string | undefined, fields: Record<strin
 
 // --- Mappning mellan listkolumner och appens typer -------------------------------------------
 
-const P = lists.players.fields, M = lists.matches.fields, C = lists.callups.fields;
-const str = (v: unknown) => (v == null ? undefined : String(v));
-const num = (v: unknown) => (v == null || v === "" ? undefined : Number(v));
-const photo = (v: unknown) => (typeof v === "string" ? (v.startsWith("{") ? JSON.parse(v).serverUrl + JSON.parse(v).serverRelativeUrl : v) : (v as { Url?: string })?.Url);
+const P = lists.players.fields, R = lists.matchRows.fields, O = lists.opponents.fields;
+const str = (v: unknown) => (v == null || v === "" ? undefined : String(v));
+/** Plockar ut ett tal ur t.ex. "3", "3,5", "3.25000000000000" eller "float;#3.25". */
+const num = (v: unknown) => {
+  if (typeof v === "number") return v;
+  const m = str(v)?.match(/-?\d+(?:[.,]\d+)?/);
+  return m ? Number(m[0].replace(",", ".")) : undefined;
+};
+const photo = (v: unknown): string | undefined => {
+  if (!v) return undefined;
+  if (typeof v === "string") {
+    if (!v.startsWith("{")) return v;
+    const j = JSON.parse(v) as { serverUrl?: string; serverRelativeUrl?: string };
+    return j.serverUrl && j.serverRelativeUrl ? j.serverUrl + j.serverRelativeUrl : undefined;
+  }
+  return (v as { Url?: string }).Url;
+};
+/** Datumkolumner kommer som UTC (midnatt svensk tid = 23:00 dagen före) – räkna om till lokalt datum. */
+const ymd = (v: unknown) => (v ? new Date(String(v)).toLocaleDateString("sv-SE") : "");
+const spDate = (day: string) => `${day}T00:00:00Z`;
+const optional = (col: string | null, f: Record<string, unknown>) => (col ? str(f[col]) : undefined);
 
-const toPlayer = ({ id, fields: f }: Item): Player => ({
-  id,
-  firstName: str(f[P.firstName]) ?? "",
-  lastName: str(f[P.lastName]) ?? "",
-  number: num(f[P.number]),
-  position: (str(f[P.position]) ?? "F") as Player["position"],
-  level: num(f[P.level]),
-  shoots: str(f[P.shoots]) as Player["shoots"],
-  birthYear: num(f[P.birthYear]),
-  photoUrl: photo(f[P.photoUrl]),
-  guardianEmails: (str(f[P.guardianEmails]) ?? "").split(/[;,\s]+/).filter(Boolean),
-  active: f[P.active] !== false,
-  tagline: str(f[P.tagline]),
-});
+const toPlayer = ({ id, fields: f }: Item): Player => {
+  const name = str(f[P.name]) ?? "";
+  const [firstName = "", ...rest] = name.trim().split(/\s+/);
+  const levels = P.levels.map((c) => num(f[c])).filter((n): n is number => n != null);
+  const level = num(f[P.levelOverall]) ?? (levels.length ? levels.reduce((a, b) => a + b, 0) / levels.length : undefined);
+  const birthday = ymd(f[P.birthday]);
+  return {
+    id,
+    firstName,
+    lastName: rest.join(" "),
+    number: num(f[P.number]),
+    position: (optional(P.position, f) ?? "F") as Player["position"],
+    level,
+    shoots: optional(P.shoots, f) as Player["shoots"],
+    birthYear: birthday ? Number(birthday.slice(0, 4)) : undefined,
+    photoUrl: photo(f[P.photoLink]) ?? photo(f[P.photo]),
+    guardianEmails: [f[P.guardian1Email], f[P.guardian2Email]].flatMap((e) => (str(e) ?? "").split(/[;,\s]+/)).filter(Boolean),
+    active: f[P.quit] !== true && !name.includes(lists.players.hideNameContaining),
+    tagline: optional(P.tagline, f),
+    callupCount: num(f[P.callupCount]),
+    gameCount: num(f[P.gameCount]),
+  };
+};
 
-const fromPlayer = (p: Player) => ({
-  [P.firstName]: p.firstName, [P.lastName]: p.lastName, [P.number]: p.number, [P.position]: p.position,
-  [P.level]: p.level, [P.shoots]: p.shoots, [P.birthYear]: p.birthYear, [P.guardianEmails]: p.guardianEmails.join("; "),
-  [P.active]: p.active, [P.tagline]: p.tagline,
-});
+const fromPlayer = (p: Player) => {
+  const [g1, g2, ...more] = p.guardianEmails;
+  const out: Record<string, unknown> = {
+    [P.name]: `${p.firstName} ${p.lastName}`.trim(),
+    [P.number]: p.number ?? null,
+    [P.guardian1Email]: g1 ?? null,
+    [P.guardian2Email]: [g2, ...more].filter(Boolean).join("; ") || null,
+    [P.quit]: !p.active,
+  };
+  if (P.position) out[P.position] = p.position;
+  if (P.shoots) out[P.shoots] = p.shoots ?? null;
+  if (P.tagline) out[P.tagline] = p.tagline ?? null;
+  return out;
+};
 
-const toMatch = ({ id, fields: f }: Item): Match => ({
-  id, title: str(f[M.title]) ?? "", kind: (str(f[M.kind]) ?? "Seriematch") as Match["kind"], opponent: str(f[M.opponent]),
-  date: str(f[M.date]) ?? new Date().toISOString(), meetTime: str(f[M.meetTime]), venue: str(f[M.venue]), notes: str(f[M.notes]),
-});
+// En match = alla rader i "Matcher" med samma Title + Datum. Id:t i appen är "Title|ÅÅÅÅ-MM-DD".
+const matchKey = (title: string, day: string) => `${title}|${day}`;
+const rowKey = (f: Record<string, unknown>) => matchKey(str(f[R.title]) ?? "", ymd(f[R.date]));
+const splitKey = (key: string) => { const i = key.lastIndexOf("|"); return { title: key.slice(0, i), day: key.slice(i + 1) }; };
+const guessKind = (t: string): Match["kind"] => (/cup/i.test(t) ? "Cup" : /pool/i.test(t) ? "Poolspel" : /träning/i.test(t) ? "Träningsmatch" : "Seriematch");
 
-const fromMatch = (m: Match) => ({
-  [M.title]: m.title, [M.kind]: m.kind, [M.opponent]: m.opponent, [M.date]: m.date, [M.meetTime]: m.meetTime, [M.venue]: m.venue, [M.notes]: m.notes,
-});
+const toMatch = (key: string): Match => {
+  const { title, day } = splitKey(key);
+  return { id: key, title, opponent: title, kind: guessKind(title), date: new Date(`${day}T09:00`).toISOString() };
+};
 
-const toCallup = ({ id, fields: f }: Item): Callup => ({
-  id, matchId: str(f[C.matchId]) ?? "", playerId: str(f[C.playerId]) ?? "", team: str(f[C.team]) ?? "Lag 1", status: (str(f[C.status]) ?? "Kallad") as Callup["status"],
-});
+const PLAYED = ["Ja", "Reserv"];
+const lookupId = (f: Record<string, unknown>) => str(f[`${R.player}LookupId`]) ?? "";
+
+/** Svarat Ja/Reserv = med i laget. Nej (eller tomt) = kan inte – Power Appen sätter även Nej på nya rader. */
+const toCallup = ({ id, fields: f }: Item): Callup => {
+  const answer = str(f[R.answered]);
+  const playing = PLAYED.includes(answer ?? "");
+  return {
+    id,
+    matchId: rowKey(f),
+    playerId: lookupId(f),
+    team: playing ? (optional(R.team, f) ?? "Lag 1") : "",
+    status: answer === "Reserv" ? "Reserv" : playing ? "Kommer" : "Kan inte",
+  };
+};
+
+const matchRows = async (key?: string) => {
+  const rows = await allItems(lists.matchRows.name);
+  return key ? rows.filter((r) => rowKey(r.fields) === key) : rows;
+};
+
+const listPath = async (list: string) => `/sites/${await site()}/lists/${encodeURIComponent(list)}/items`;
+
+/** Uppdaterar spelarlistans räknare "Antal kallelser" och "Antal matcher" som Power Appen gjorde. */
+async function adjustCounters(deltas: Map<string, { callups: number; games: number }>) {
+  const base = await listPath(lists.players.name);
+  await Promise.all(
+    [...deltas].filter(([, d]) => d.callups || d.games).map(async ([playerId, d]) => {
+      const { fields: f } = await graph<Item>(`${base}/${playerId}?expand=fields`);
+      await graph(`${base}/${playerId}/fields`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          [P.callupCount]: String(Math.max(0, (num(f[P.callupCount]) ?? 0) + d.callups)),
+          [P.gameCount]: String(Math.max(0, (num(f[P.gameCount]) ?? 0) + d.games)),
+        }),
+      });
+    }),
+  );
+}
 
 export const graphSource: DataSource = {
   kind: "sharepoint",
   listPlayers: async () => (await allItems(lists.players.name)).map(toPlayer),
   async savePlayer(p) { return { ...p, id: await upsert(lists.players.name, p.id, fromPlayer(p)) }; },
-  listMatches: async () => (await allItems(lists.matches.name)).map(toMatch),
-  async saveMatch(m) { return { ...m, id: await upsert(lists.matches.name, m.id, fromMatch(m)) }; },
-  listCallups: async (matchId) => (await allItems(lists.callups.name, `fields/${C.matchId} eq '${matchId}'`)).map(toCallup),
-  async saveCallups(matchId, list) {
-    const s = await site(), name = encodeURIComponent(lists.callups.name);
-    const existing = await allItems(lists.callups.name, `fields/${C.matchId} eq '${matchId}'`);
-    await Promise.all(existing.map((i) => graph(`/sites/${s}/lists/${name}/items/${i.id}`, { method: "DELETE" })));
-    const ids = await Promise.all(list.map((c) => upsert(lists.callups.name, undefined, { [C.matchId]: matchId, [C.playerId]: c.playerId, [C.team]: c.team, [C.status]: c.status })));
-    return list.map((c, i) => ({ ...c, id: ids[i] }));
+
+  listMatches: async () => [...new Set((await matchRows()).map((r) => rowKey(r.fields)))].map(toMatch),
+
+  /**
+   * Typ, samling, plats och info finns inga kolumner för – de följer bara med till kallelsen.
+   * En ny match blir en rad i listan först när uttagningen sparas.
+   */
+  async saveMatch(m) {
+    const day = new Date(m.date).toLocaleDateString("sv-SE");
+    const key = matchKey(m.title.trim(), day);
+    if (!m.id.startsWith("new") && m.id !== key) {
+      const base = await listPath(lists.matchRows.name);
+      const rows = await matchRows(m.id);
+      await Promise.all(rows.map((r) => graph(`${base}/${r.id}/fields`, { method: "PATCH", body: JSON.stringify({ [R.title]: m.title.trim(), [R.date]: spDate(day) }) })));
+    }
+    return { ...m, title: m.title.trim(), opponent: m.title.trim(), id: key };
+  },
+
+  listOpponents: async (): Promise<Opponent[]> =>
+    (await allItems(lists.opponents.name))
+      .map(({ fields: f }) => ({ name: str(f[O.name]) ?? "", logoUrl: photo(f[O.logo]) }))
+      .filter((o) => o.name)
+      .sort((a, b) => a.name.localeCompare(b.name, "sv")),
+
+  listCallups: async (matchId) => (await matchRows(matchId)).map(toCallup),
+
+  /** Lägger till, ändrar och tar bort rader så att listan speglar uttagningen. Räknarna följer med. */
+  async saveCallups(matchId, wanted) {
+    const base = await listPath(lists.matchRows.name);
+    const { title, day } = splitKey(matchId);
+    const rows = await matchRows(matchId);
+    const deltas = new Map<string, { callups: number; games: number }>();
+    const bump = (id: string, callups: number, games: number) => {
+      const d = deltas.get(id) ?? { callups: 0, games: 0 };
+      deltas.set(id, { callups: d.callups + callups, games: d.games + games });
+    };
+
+    const existing = new Map<string, Item>();
+    const toDelete: Item[] = [];
+    for (const r of rows) {
+      const pid = lookupId(r.fields);
+      if (existing.has(pid)) toDelete.push(r); // dubblett av samma spelare i samma match
+      else existing.set(pid, r);
+    }
+    const wantedIds = new Set(wanted.map((c) => c.playerId));
+    for (const [pid, r] of existing) if (!wantedIds.has(pid)) toDelete.push(r);
+
+    const ops: Promise<unknown>[] = toDelete.map((r) => {
+      bump(lookupId(r.fields), -1, PLAYED.includes(str(r.fields[R.answered]) ?? "") ? -1 : 0);
+      return graph(`${base}/${r.id}`, { method: "DELETE" });
+    });
+
+    for (const c of wanted) {
+      const row = existing.get(c.playerId);
+      const before = str(row?.fields[R.answered]);
+      const answer = c.status === "Kan inte" ? "Nej" : PLAYED.includes(before ?? "") ? before! : "Ja";
+      const fields: Record<string, unknown> = { [R.answered]: answer };
+      if (R.team) fields[R.team] = c.team || null;
+      const playedNow = PLAYED.includes(answer) ? 1 : 0;
+      if (!row) {
+        bump(c.playerId, 1, playedNow);
+        ops.push(graph(base, { method: "POST", body: JSON.stringify({ fields: { ...fields, [R.title]: title, [R.date]: spDate(day), [`${R.player}LookupId`]: c.playerId, [R.called]: "Ja" } }) }));
+      } else if (before !== answer || (R.team && str(row.fields[R.team]) !== (c.team || undefined))) {
+        bump(c.playerId, 0, playedNow - (PLAYED.includes(before ?? "") ? 1 : 0));
+        ops.push(graph(`${base}/${row.id}/fields`, { method: "PATCH", body: JSON.stringify(fields) }));
+      }
+    }
+    await Promise.all(ops);
+    await adjustCounters(deltas);
+    return (await matchRows(matchId)).map(toCallup);
   },
 };
 

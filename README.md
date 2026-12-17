@@ -17,7 +17,7 @@ Utan `.env.local` körs appen med påhittad testdata (märkt "Testdata" uppe til
 
 | Fil | Vad |
 |---|---|
-| `src/config.ts` | Listnamn och **kolumnmappning** – justera mot era SharePoint-listor |
+| `src/config.ts` | Listnamn och **kolumnmappning** (avstämd mot Power Appens listor) |
 | `src/auth.ts` | Inloggning: Nested App Authentication i Teams, popup i vanlig webbläsare |
 | `src/data/graph.ts` | SharePoint-listor via Graph + mejlutskick |
 | `src/data/mock.ts` | Testdata |
@@ -37,7 +37,20 @@ Utan `.env.local` körs appen med påhittad testdata (märkt "Testdata" uppe til
    - API-behörigheter (Microsoft Graph, *delegated*): `User.Read`, `Sites.ReadWrite.All`, `Mail.Send`.
      Godkänn med administratörsmedgivande. (Vill man snäva in kan `Sites.Selected` användas.)
 2. Skapa `.env.local` från `.env.example` med tenant-id, client-id och webbplatsen där listorna ligger.
-3. Kontrollera listnamn och kolumnnamn i `src/config.ts` (interna kolumnnamn, se listans inställningar).
+3. Listnamn och interna kolumnnamn står i `src/config.ts` och är hämtade ur exporten av Power Appen.
+
+## Datamodell i SharePoint (samma som Power Appen)
+
+| Lista | Används till |
+|---|---|
+| **Team 16 Spelare** | Spelarna. `Title` = hela namnet, nivå från *Nivå överlag* (annars snittet av de fyra nivåerna), vårdnadshavare = *Förälder 1/2 e-post*, *Slutat* döljer spelaren (likaså namn som innehåller "(17"). Appen uppdaterar *Antal kallelser* / *Antal matcher* precis som Power Appen gjorde. |
+| **Matcher** | **En rad per spelare och match.** En match = alla rader med samma `Title` (motståndaren) och *Datum*. *Svarat* Ja/Reserv = med i laget, Nej = kan inte. |
+| **Motståndare** | Namnförslag och logga i matchlistan. |
+| **THH Cup_1** | Används inte av den här appen ännu (cupanmälan, gruppindelning och spelschema finns kvar i Power Appen). |
+
+Saknas i listorna idag, och sparas därför inte: position (alla visas som forwards), vilket lag en spelare
+är uttagen i (Lag 1/Lag 2), samt matchens typ, samlingstid, plats och info. Skapa en kolumn och fyll i
+dess interna namn i `src/config.ts` (fälten som står `null`), så börjar appen läsa och spara den.
 
 ## Publicera
 
@@ -48,5 +61,7 @@ Utan `.env.local` körs appen med påhittad testdata (märkt "Testdata" uppe til
 ## Power Automate-flöden
 
 - Flöden som startar på ändringar i SharePoint-listorna fungerar oförändrat.
+- Av de exporterade flödena berörs inget av bytet: *THH Team 16 födelsedag* körs på schema varje morgon
+  och *Record form responses in SharePoint* startar på svar i Microsoft Forms.
 - Flöden som startades från Power Appen (utlösaren *Power Apps (V2)*) görs om till att starta på
   *När ett objekt skapas* i en lista som appen skriver till – undvik *HTTP-begäran*, den kräver premium.
