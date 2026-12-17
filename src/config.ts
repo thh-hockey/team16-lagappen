@@ -79,8 +79,11 @@ export const lists = {
       called: "Kallad",
       /** Val: Ja/Nej/Reserv. "Ja" och "Reserv" räknas som spelad match. Ny rad får "Nej" i Power Appen. */
       answered: "Svarat",
-      /** Finns inte – vilket lag (Lag 1, Lag 2 …) spelaren är uttagen i sparas därför inte. */
-      team: null as string | null,
+      /**
+       * Vilket lag (Lag 1, Lag 2 …) spelaren är uttagen i. Skapa en textkolumn med det här namnet i listan
+       * Matcher – appen hittar den på namn eller visningsnamn. Saknas den sparas inte lagindelningen.
+       */
+      team: "Lag" as string | null,
     },
   },
   opponents: {
