@@ -6,6 +6,8 @@ import { SpImage } from "./SpImage";
 const initials = (p: Player) => (p.firstName[0] ?? "") + (p.lastName[0] ?? "");
 const round1 = (n?: number) => (n == null ? "–" : String(Math.round(n * 10) / 10).replace(".", ","));
 const fmtDate = (d?: string) => (d ? new Date(`${d}T12:00`).toLocaleDateString("sv-SE", { day: "numeric", month: "short", year: "numeric" }) : "–");
+/** "4 apr" – året är detsamma för hela laget. */
+const dayMonth = (d?: string) => (d ? new Date(`${d}T12:00`).toLocaleDateString("sv-SE", { day: "numeric", month: "short" }).replace(".", "") : "–");
 const today = () => new Date().toLocaleDateString("sv-SE");
 const isBirthday = (d?: string) => !!d && d.slice(5) === today().slice(5);
 
@@ -80,7 +82,7 @@ function Front({ player }: { player: Player }) {
         <div><b>{player.gameCount ?? 0}</b><span>Matcher</span></div>
         <div><b>{player.callupCount ?? 0}</b><span>Kallad</span></div>
         <div><b>{round1(player.level)}</b><span>Nivå</span></div>
-        <div><b>{player.birthYear ?? "–"}</b><span>Född</span></div>
+        <div><b>{dayMonth(player.birthday)}</b><span>Född</span></div>
       </div>
       {isBirthday(player.birthday) && <div className="idol-badge">🎂 Fyller år idag!</div>}
     </div>
