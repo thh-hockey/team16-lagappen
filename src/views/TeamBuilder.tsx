@@ -3,7 +3,7 @@ import { PlayerCard } from "../components/PlayerCard";
 import { data } from "../data";
 import { sendMail } from "../data/graph";
 import { useMockData } from "../config";
-import { HARD_TEAM_SIZE, parseTeam, splitByLevel, strength, teamLabel } from "../teamBalance";
+import { HARD_TEAM_SIZE, balanceTeams, parseTeam, splitByLevel, strength, teamLabel } from "../teamBalance";
 import type { Match, Player, TeamLevel } from "../types";
 import { isEvent, POSITION_ORDER, TEAM_LEVELS } from "../types";
 
@@ -56,9 +56,10 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
   const removeTeam = (key: string) => { setTeams((ts) => ts.filter((t) => t.key !== key)); changed(); };
   const setLevel = (key: string, level: TeamLevel) => { setTeams((ts) => ts.map((t) => (t.key === key ? { ...t, level } : t))); changed(); };
 
-  const autoSplit = () => {
+  const autoSplit = (byLevel: boolean) => {
+    if (!teams.length) return;
     const available = active.filter((p) => where[p.id] !== OUT);
-    const split = splitByLevel(available, teams.map((t) => t.level));
+    const split = byLevel ? splitByLevel(available, teams.map((t) => t.level)) : balanceTeams(available, teams.length);
     const w: Record<string, string> = Object.fromEntries(active.filter((p) => where[p.id] === OUT).map((p) => [p.id, OUT]));
     split.forEach((ps, i) => ps.forEach((p) => (w[p.id] = teams[i].key)));
     setWhere(w);
@@ -95,9 +96,12 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
           <button key={l} className={`btn add-team ${levelClass(l)}`} onClick={() => addTeam(l)}>+ {l}</button>
         ))}
         {!isEvent(match.kind) && <button className="btn" onClick={() => addTeam("")}>+ Lag</button>}
-        <button className="btn" onClick={autoSplit} title={`Svår-lag: de ${HARD_TEAM_SIZE} bästa inkl. bästa målvakten. Övriga lag: jämn fördelning.`}>
-          ⚖️ {hasLevels ? "Fördela efter nivå" : "Fördela jämnt"}
-        </button>
+        <button className="btn" onClick={() => autoSplit(false)} title="Lika starka lag, oavsett lagens nivå.">⚖️ Fördela jämnt</button>
+        {hasLevels && (
+          <button className="btn" onClick={() => autoSplit(true)} title={`Svår-lag: de ${HARD_TEAM_SIZE} bästa inkl. bästa målvakten. Övriga lag: jämn fördelning.`}>
+            🏆 Fördela efter nivå
+          </button>
+        )}
         <button className="btn" onClick={() => { setWhere({}); changed(); }}>Rensa</button>
         <span className="spacer" />
         <button className="btn" onClick={save} disabled={saving === "sparar"}>{saving === "sparat" ? "✓ Sparat" : saving === "sparar" ? "Sparar…" : "Spara uttagning"}</button>
@@ -110,7 +114,7 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
         </p>
       )}
       <p className="muted hint">
-        {hasLevels && `"Fördela efter nivå" lägger de ${HARD_TEAM_SIZE} bästa (inkl. målvakt) i Svår och resten i Lätt/Mellan. `}
+        {hasLevels && `"Fördela jämnt" gör lika starka lag. "Fördela efter nivå" lägger de ${HARD_TEAM_SIZE} bästa (inkl. målvakt) i Svår och resten i Lätt/Mellan. `}
         Dra spelarkorten mellan lagen – eller tryck på ett kort och sedan på ett lag (fungerar i mobilen).
       </p>
 
