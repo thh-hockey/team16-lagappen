@@ -5,8 +5,9 @@ import { data } from "./data";
 import type { Match, Opponent, Player } from "./types";
 import { Matches } from "./views/Matches";
 import { Players } from "./views/Players";
+import { Stats } from "./views/Stats";
 
-type Tab = "spelare" | "matcher";
+type Tab = "spelare" | "matcher" | "statistik";
 
 export default function App() {
   const [tab, setTab] = useState<Tab>(() => (location.hash.slice(1) as Tab) || "matcher");
@@ -72,6 +73,7 @@ export default function App() {
         <nav>
           <button className={tab === "matcher" ? "on" : ""} onClick={() => setTab("matcher")}>🏒 Matcher</button>
           <button className={tab === "spelare" ? "on" : ""} onClick={() => setTab("spelare")}>⭐ Spelare</button>
+          <button className={tab === "statistik" ? "on" : ""} onClick={() => setTab("statistik")}>📊 Statistik</button>
         </nav>
         {useMockData && <span className="pill warn" title="Ingen koppling till SharePoint – VITE_CLIENT_ID saknas">Testdata</span>}
       </header>
@@ -85,6 +87,7 @@ export default function App() {
         ) : (
           <>
         {tab === "spelare" && <Players players={players} />}
+        {tab === "statistik" && <Stats players={players} matches={matches} />}
         {tab === "matcher" && <Matches matches={matches} players={players} opponents={opponents} onSave={saveMatch} />}
           </>
         )}

@@ -282,6 +282,11 @@ export const graphSource: DataSource = {
     return rows.map((r) => toCallup(r, teamCol));
   },
 
+  async listAllCallups() {
+    const [rows, teamCol] = await Promise.all([matchRows(), findTeamColumn()]);
+    return rows.map((r) => toCallup(r, teamCol));
+  },
+
   matchColumns: async () => {
     const [team, kind] = await Promise.all([findTeamColumn(), findKindColumn()]);
     return { team: !!team, kind: !!kind };

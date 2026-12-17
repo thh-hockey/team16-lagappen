@@ -12,6 +12,8 @@ export interface DataSource {
   /** Vilka tillagda kolumner som finns i Matcher: Lag (lagindelning och nivå) och Typ (matchtyp). */
   matchColumns(): Promise<{ team: boolean; kind: boolean }>;
   listCallups(matchId: string): Promise<Callup[]>;
+  /** Alla rader i Matcher – underlag för statistiken (kallad, spelat, tackat nej). */
+  listAllCallups(): Promise<Callup[]>;
   /** Ersätter hela uppställningen för en match (lagbygget sparas som en helhet). */
   saveCallups(match: Match, callups: Omit<Callup, "id">[]): Promise<Callup[]>;
 }
