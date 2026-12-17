@@ -9,9 +9,9 @@ export interface DataSource {
   /** Sparar matchen. Id:t kan ändras (i SharePoint är id = motståndare + datum). */
   saveMatch(m: Match): Promise<Match>;
   listOpponents(): Promise<Opponent[]>;
-  /** Om listan kan spara vilket lag spelaren är uttagen i (kolumnen "Lag" i Matcher). */
-  canSaveTeams(): Promise<boolean>;
+  /** Vilka tillagda kolumner som finns i Matcher: Lag (lagindelning och nivå) och Typ (matchtyp). */
+  matchColumns(): Promise<{ team: boolean; kind: boolean }>;
   listCallups(matchId: string): Promise<Callup[]>;
   /** Ersätter hela uppställningen för en match (lagbygget sparas som en helhet). */
-  saveCallups(matchId: string, callups: Omit<Callup, "id">[]): Promise<Callup[]>;
+  saveCallups(match: Match, callups: Omit<Callup, "id">[]): Promise<Callup[]>;
 }

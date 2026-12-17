@@ -84,6 +84,8 @@ export const lists = {
        * Matcher – appen hittar den på namn eller visningsnamn. Saknas den sparas inte lagindelningen.
        */
       team: "Lag" as string | null,
+      /** Matchtyp (Poolspel, Seriematch, Träningsmatch, Cup). Text- eller valkolumn med det här namnet. */
+      kind: "Typ" as string | null,
     },
   },
   opponents: {

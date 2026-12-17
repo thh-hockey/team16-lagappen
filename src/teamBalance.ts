@@ -1,4 +1,4 @@
-import type { Player } from "./types";
+import type { Player, TeamLevel } from "./types";
 
 export const strength = (team: Player[]) => team.reduce((s, p) => s + (p.level ?? 3), 0);
 
@@ -18,4 +18,40 @@ export function balanceTeams(players: Player[], teamCount: number): Player[][] {
     }
   }
   return teams;
+}
+
+/** Antal spelare som läggs i ett Svår-lag vid automatisk fördelning (inklusive målvakt). */
+export const HARD_TEAM_SIZE = 10;
+
+const byLevel = (a: Player, b: Player) => (b.level ?? 3) - (a.level ?? 3);
+
+/**
+ * Fördelar efter lagens svårighetsgrad: varje Svår-lag får de bästa spelarna (HARD_TEAM_SIZE st, varav
+ * bästa målvakten), resten delas jämnt mellan övriga lag. Utan Svår-lag: jämn fördelning som förut.
+ * Finns inga övriga lag blir de som inte får plats kvar som ej uttagna.
+ */
+export function splitByLevel(players: Player[], levels: TeamLevel[]): Player[][] {
+  const hard = levels.flatMap((l, i) => (l === "Svår" ? [i] : []));
+  const rest = levels.flatMap((l, i) => (l === "Svår" ? [] : [i]));
+  const out: Player[][] = levels.map(() => []);
+  if (!hard.length) {
+    balanceTeams(players, levels.length).forEach((t, i) => (out[i] = t));
+    return out;
+  }
+  const goalies = players.filter((p) => p.position === "MV").sort(byLevel);
+  const skaters = players.filter((p) => p.position !== "MV").sort(byLevel);
+  const hardPool = [...goalies.slice(0, hard.length), ...skaters.slice(0, (HARD_TEAM_SIZE - 1) * hard.length)];
+  const leftover = players.filter((p) => !hardPool.includes(p));
+  balanceTeams(hardPool, hard.length).forEach((t, i) => (out[hard[i]] = t));
+  if (rest.length) balanceTeams(leftover, rest.length).forEach((t, i) => (out[rest[i]] = t));
+  return out;
+}
+
+/** "Lag 2 · Svår" – sparas så i kolumnen Lag, så att nivån följer med utan egen kolumn. */
+export const teamLabel = (index: number, level: TeamLevel) => `Lag ${index + 1}${level ? ` · ${level}` : ""}`;
+
+export function parseTeam(label: string): { index: number; level: TeamLevel } {
+  const m = label.match(/^Lag\s*(\d+)\s*(?:[·\-–:]\s*(.+))?$/i);
+  const level = (m?.[2]?.trim() ?? "") as TeamLevel;
+  return { index: m ? Math.max(0, Number(m[1]) - 1) : 0, level: (["Svår", "Lätt/Mellan"] as TeamLevel[]).includes(level) ? level : "" };
 }

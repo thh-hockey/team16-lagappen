@@ -58,6 +58,13 @@ export interface Player {
 
 export type MatchKind = "Poolspel" | "Seriematch" | "Träningsmatch" | "Cup";
 
+/** Poolspel, cup och träningsmatch är flera korta matcher – namnet är platsen/arrangören, inte en motståndare. */
+export const isEvent = (k: MatchKind) => k !== "Seriematch";
+
+/** Svårighetsgrad för ett lag i poolspel/cup. "" = ingen angiven. */
+export type TeamLevel = "Svår" | "Lätt/Mellan" | "";
+export const TEAM_LEVELS: TeamLevel[] = ["Svår", "Lätt/Mellan"];
+
 export interface Match {
   id: string;
   title: string;
