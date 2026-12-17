@@ -79,10 +79,11 @@ label.inline select { padding: 6px 8px; border-radius: 8px; border: 1px solid va
 .idol-name b { font-size: 20px; text-transform: uppercase; letter-spacing: .02em; }
 .idol-name span { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .12em; }
 .idol-tag { margin: 6px 14px 0; font-size: 12px; font-style: italic; color: var(--gold); }
-.idol-stats { margin: auto 10px 10px; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); padding-top: 8px; }
+.idol-stats { margin: auto 10px 10px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); padding-top: 8px; }
+.idol-stats div + div { border-left: 1px solid var(--line); }
 .idol-stats div { display: flex; flex-direction: column; align-items: center; }
-.idol-stats b { font-size: 16px; }
-.idol-stats span { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.idol-stats b { font-size: 15px; white-space: nowrap; }
+.idol-stats span { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; }
 .idol-badge { position: absolute; top: 46%; left: 10px; font-size: 11px; background: var(--gold-light); color: #3a2a08; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
 .idol.compact { aspect-ratio: auto; flex-direction: row; align-items: center; border-radius: 12px; box-shadow: 0 0 0 2px var(--c), var(--shadow); width: 100%; }
 .idol.compact .idol-top { position: static; order: 2; flex-direction: column; align-items: flex-end; margin-left: auto; padding: 0 10px; color: var(--ink); gap: 2px; }
