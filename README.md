@@ -51,7 +51,10 @@ Utan `.env.local` körs appen med påhittad testdata (märkt "Testdata" uppe til
 | **Motståndare** | Namnförslag och logga i matchlistan. |
 | **THH Cup_1** | Används inte av den här appen ännu (cupanmälan, gruppindelning och spelschema finns kvar i Power Appen). |
 
-Saknas i listorna idag, och sparas därför inte: position (alla visas som forwards), vilket lag en spelare
+Kolumnen *position* (Målvakt/Utespelare) läses för målvakter och lagbygge. Kortets baksida visar nivåer,
+kontrakt, födelsedag, tröja och vårdnadshavare.
+
+Saknas i listorna idag, och sparas därför inte: vilket lag en spelare
 är uttagen i (Lag 1/Lag 2), samt matchens typ, samlingstid, plats och info. Skapa en kolumn och fyll i
 dess interna namn i `src/config.ts` (fälten som står `null`), så börjar appen läsa och spara den.
 

@@ -5,6 +5,7 @@ import { sendMail } from "../data/graph";
 import { useMockData } from "../config";
 import { balanceTeams, strength } from "../teamBalance";
 import type { Match, Player } from "../types";
+import { POSITION_ORDER } from "../types";
 
 const POOL = "Ej uttagna";
 const OUT = "Kan inte";
@@ -91,7 +92,7 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
             >
               <header>
                 <b>{col}</b>
-                <span>{ps.length} st{isTeam && ` · MV ${ps.filter((p) => p.position === "MV").length} · B ${ps.filter((p) => p.position === "B").length} · F ${ps.filter((p) => p.position === "F").length}`}</span>
+                <span>{ps.length} st{isTeam && POSITION_ORDER.filter((pos) => ps.some((p) => p.position === pos)).map((pos) => ` · ${pos} ${ps.filter((p) => p.position === pos).length}`).join("")}</span>
                 {isTeam && ps.length > 0 && <meter min={0} max={5} value={strength(ps) / ps.length} title="Snittnivå" />}
               </header>
               <div className="lane-cards">

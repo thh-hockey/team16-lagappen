@@ -95,6 +95,41 @@ label.inline select { padding: 6px 8px; border-radius: 8px; border: 1px solid va
 .idol.compact .idol-name b { font-size: 14px; }
 .idol.compact .idol-name span { font-size: 10px; }
 
+/* Vändbart kort */
+.flip { position: relative; aspect-ratio: 5 / 7.4; perspective: 1400px; cursor: pointer; border-radius: 18px; outline: none; transition: transform .15s; }
+.flip:hover { transform: translateY(-3px); }
+.flip:focus-visible { box-shadow: 0 0 0 3px var(--ink); }
+.flip-inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.2, .8, .2, 1); }
+.flip.flipped .flip-inner { transform: rotateY(180deg); }
+.flip .idol { position: absolute; inset: 0; aspect-ratio: auto; -webkit-backface-visibility: hidden; backface-visibility: hidden; cursor: inherit; }
+.flip .idol:hover { transform: none; }
+.flip .idol.idol-back, .flip .idol.idol-back:hover { transform: rotateY(180deg); }
+@media (prefers-reduced-motion: reduce) { .flip-inner { transition: none; } }
+
+.idol-back { background: linear-gradient(170deg, color-mix(in srgb, var(--c) 14%, var(--card)), var(--card) 40%); font-size: 12px; line-height: 1.35; }
+.back-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px; color: #fff;
+  background: linear-gradient(160deg, var(--c), color-mix(in srgb, var(--c) 55%, #000)); }
+.back-num { font: 800 26px/1 "Segoe UI Black", system-ui; }
+.back-head div { display: flex; flex-direction: column; min-width: 0; }
+.back-head b { font-size: 14px; text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.back-head span { font-size: 11px; opacity: .85; }
+.back-body { flex: 1; overflow: auto; padding: 8px 12px 12px; display: grid; gap: 8px; align-content: start; }
+.back-body section { display: grid; gap: 2px; }
+.back-body h4 { margin: 0 0 2px; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--gold); display: flex; justify-content: space-between; }
+.back-body h4 em { font-style: normal; color: var(--ink); }
+.back-body p { margin: 0; }
+.back-body a { color: inherit; overflow-wrap: anywhere; }
+.bar { display: grid; grid-template-columns: 1fr 60px 16px; align-items: center; gap: 6px; }
+.bar meter { width: 100%; height: 7px; }
+.bar b { text-align: right; }
+.status { font-weight: 700; }
+.ok { color: #1c7c3c; }
+.no { color: var(--red); }
+.facts { border-top: 1px solid var(--line); padding-top: 6px; }
+.facts div { display: flex; justify-content: space-between; gap: 6px; }
+.facts span { color: var(--muted); }
+.back-logo { position: absolute; right: 10px; bottom: 10px; width: 26px; opacity: .25; pointer-events: none; }
+
 /* Matcher */
 .match-list { display: grid; gap: 12px; }
 .match { display: flex; align-items: center; gap: 16px; background: var(--card); border-radius: var(--radius); padding: 14px 18px; box-shadow: var(--shadow); border-left: 5px solid var(--red); }
