@@ -54,7 +54,19 @@ dess interna namn i `src/config.ts` (fälten som står `null`), så börjar appe
 
 ## Publicera
 
-- `npm run build` → mappen `dist/` kan läggas på GitHub Pages eller Azure Static Web Apps (gratisnivå).
+Appen ligger på **Azure Static Web Apps** (gratisnivån räcker). GitHub Actions bygger och publicerar
+automatiskt vid varje push till `main` (`.github/workflows/azure-static-web-apps.yml`).
+
+Engångsinställning:
+1. Azure-portalen → *Skapa en resurs* → *Static Web App*. Plan **Free**, region **West Europe**,
+   distributionskälla **Other** (arbetsflödet finns redan i repot – välj inte GitHub, då skapas ett till).
+2. Öppna resursen → *Hantera distributionstoken* → kopiera token.
+3. GitHub → repot → *Settings* → *Secrets and variables* → *Actions*:
+   - *Secrets*: `AZURE_STATIC_WEB_APPS_API_TOKEN` = token från steg 2
+   - *Variables*: `VITE_TENANT_ID`, `VITE_CLIENT_ID`, `VITE_SP_SITE` (samma värden som i `.env.local`)
+4. Kör arbetsflödet (*Actions* → *Publicera till Azure Static Web Apps* → *Run workflow*) eller pusha till `main`.
+5. Appens adress står på resursens översiktssida (`https://<namn>.azurestaticapps.net/`). Lägg till den
+   som redirect-URI i app-registreringen, plus `brk-multihub://<namn>.azurestaticapps.net`.
 
 ### Som Teams-app i vänsterspalten
 
