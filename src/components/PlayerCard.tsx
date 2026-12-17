@@ -1,37 +1,153 @@
-import type { Player, PlayerStats } from "../types";
+import { useState } from "react";
+import type { Player } from "../types";
 import { POSITION_LABEL } from "../types";
 import { SpImage } from "./SpImage";
 
 const initials = (p: Player) => (p.firstName[0] ?? "") + (p.lastName[0] ?? "");
+const round1 = (n?: number) => (n == null ? "–" : String(Math.round(n * 10) / 10).replace(".", ","));
+const fmtDate = (d?: string) => (d ? new Date(`${d}T12:00`).toLocaleDateString("sv-SE", { day: "numeric", month: "short", year: "numeric" }) : "–");
+const today = () => new Date().toLocaleDateString("sv-SE");
+const isBirthday = (d?: string) => !!d && d.slice(5) === today().slice(5);
 
-/** Idolkort – ett samlarkort per spelare. */
-export function PlayerCard({ player, stats, onClick, compact }: { player: Player; stats?: PlayerStats; onClick?: () => void; compact?: boolean }) {
+/** Idolkort – ett samlarkort per spelare. Stora kortet vänds vid klick och visar mer på baksidan. */
+export function PlayerCard({ player, onClick, compact }: { player: Player; onClick?: () => void; compact?: boolean }) {
+  const [flipped, setFlipped] = useState(false);
+
+  if (compact) {
+    return (
+      <button className={`idol pos-${player.position} compact`} onClick={onClick} type="button">
+        <Top player={player} />
+        <Photo player={player} />
+        <Name player={player} />
+      </button>
+    );
+  }
+
+  const toggle = () => setFlipped((f) => !f);
   return (
-    <button className={`idol pos-${player.position}${compact ? " compact" : ""}`} onClick={onClick} type="button">
-      <div className="idol-top">
-        <span className="idol-num">{player.number ?? "–"}</span>
-        <span className="idol-pos">{player.position}</span>
+    <div
+      className={`flip${flipped ? " flipped" : ""}`}
+      role="button"
+      tabIndex={0}
+      aria-pressed={flipped}
+      aria-label={`${player.firstName} ${player.lastName} – vänd kortet`}
+      onClick={toggle}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } }}
+    >
+      <div className="flip-inner">
+        <Front player={player} />
+        <Back player={player} />
       </div>
-      <div className="idol-photo">
-        <SpImage src={player.photoUrl} fallback={<span className="idol-initials">{initials(player)}</span>} />
-        <img className="idol-logo" src="logo.png" alt="" />
+    </div>
+  );
+}
+
+function Top({ player }: { player: Player }) {
+  return (
+    <div className="idol-top">
+      <span className="idol-num">{player.number ?? "–"}</span>
+      <span className="idol-pos">{player.position}</span>
+    </div>
+  );
+}
+
+function Photo({ player }: { player: Player }) {
+  return (
+    <div className="idol-photo">
+      <SpImage src={player.photoUrl} fallback={<span className="idol-initials">{initials(player)}</span>} />
+      <img className="idol-logo" src="logo.png" alt="" />
+    </div>
+  );
+}
+
+function Name({ player }: { player: Player }) {
+  return (
+    <div className="idol-name">
+      <b>{player.firstName}</b>
+      <span>{player.lastName}</span>
+    </div>
+  );
+}
+
+function Front({ player }: { player: Player }) {
+  return (
+    <div className={`idol idol-front pos-${player.position}`} aria-hidden={false}>
+      <Top player={player} />
+      <Photo player={player} />
+      <Name player={player} />
+      <div className="idol-tag">{player.tagline ?? POSITION_LABEL[player.position]}</div>
+      <div className="idol-stats">
+        <div><b>{player.gameCount ?? 0}</b><span>Matcher</span></div>
+        <div><b>{player.callupCount ?? 0}</b><span>Kallad</span></div>
+        <div><b>{round1(player.level)}</b><span>Nivå</span></div>
+        <div><b>{player.birthYear ?? "–"}</b><span>Född</span></div>
       </div>
-      <div className="idol-name">
-        <b>{player.firstName}</b>
-        <span>{player.lastName}</span>
+      {isBirthday(player.birthday) && <div className="idol-badge">🎂 Fyller år idag!</div>}
+    </div>
+  );
+}
+
+const LEVELS: [keyof NonNullable<Player["levels"]>, string][] = [
+  ["skating", "Skridskor"],
+  ["technique", "Teknik"],
+  ["shooting", "Skott"],
+  ["gameSense", "Spelförståelse"],
+];
+
+function Back({ player }: { player: Player }) {
+  const c = player.contract ?? {};
+  const levels = player.levels ?? {};
+  const max = Math.max(5, ...LEVELS.map(([k]) => levels[k] ?? 0));
+  return (
+    <div className={`idol idol-back pos-${player.position}`}>
+      <header className="back-head">
+        <span className="back-num">{player.number ?? "–"}</span>
+        <div>
+          <b>{player.firstName} {player.lastName}</b>
+          <span>{POSITION_LABEL[player.position]}{player.line ? ` · ${player.line}` : ""}</span>
+        </div>
+      </header>
+
+      <div className="back-body">
+        <section>
+          <h4>Nivå <em>{round1(player.level)}</em></h4>
+          {LEVELS.map(([k, label]) => (
+            <div key={k} className="bar">
+              <span>{label}</span>
+              <meter min={0} max={max} value={levels[k] ?? 0} />
+              <b>{levels[k] ?? "–"}</b>
+            </div>
+          ))}
+        </section>
+
+        <section>
+          <h4>Kontrakt</h4>
+          <p className={`status ${c.signed ? "ok" : "no"}`}>
+            {c.signed ? "✓ Signerat" : "✗ Ej signerat"}
+            {c.signed && c.signedDate && ` ${fmtDate(c.signedDate)}`}
+            {c.version && <small> · v{c.version.replace(/^v/i, "")}</small>}
+          </p>
+          {c.signedBy && <p>Av: {c.signedBy}</p>}
+          {c.reviewedWith && <p>Genomgånget med: {c.reviewedWith}</p>}
+          {!c.signed && c.sentDate && <p>Skickat {fmtDate(c.sentDate)}{c.sentTo ? ` till ${c.sentTo}` : ""}</p>}
+        </section>
+
+        <section className="facts">
+          <div><span>Födelsedag</span><b>{fmtDate(player.birthday)}{isBirthday(player.birthday) ? " 🎂" : ""}</b></div>
+          <div><span>Tröja utlämnad</span><b className={player.jerseyHandedOut ? "ok" : "no"}>{player.jerseyHandedOut ? "Ja" : "Nej"}</b></div>
+          <div><span>Matcher / kallelser</span><b>{player.gameCount ?? 0} / {player.callupCount ?? 0}</b></div>
+        </section>
+
+        {player.guardianEmails.length > 0 && (
+          <section>
+            <h4>Vårdnadshavare</h4>
+            {player.guardianEmails.map((e) => (
+              <a key={e} href={`mailto:${e}`} onClick={(ev) => ev.stopPropagation()}>{e}</a>
+            ))}
+          </section>
+        )}
       </div>
-      {!compact && (
-        <>
-          <div className="idol-tag">{player.tagline ?? POSITION_LABEL[player.position]}</div>
-          <div className="idol-stats">
-            <div><b>{stats?.games ?? 0}</b><span>Matcher</span></div>
-            <div><b>{stats?.goals ?? 0}</b><span>Mål</span></div>
-            <div><b>{stats?.assists ?? 0}</b><span>Ass</span></div>
-            <div><b>{player.shoots ?? "–"}</b><span>Skjuter</span></div>
-          </div>
-          {!!stats?.buddyAwards && <div className="idol-badge" title="Lagets kompis">⭐ Lagets kompis ×{stats.buddyAwards}</div>}
-        </>
-      )}
-    </button>
+      <img className="back-logo" src="logo.png" alt="" />
+    </div>
   );
 }

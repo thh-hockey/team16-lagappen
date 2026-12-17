@@ -92,7 +92,19 @@ const listUrl = (list: string) => {
 /** Datumkolumner kommer som UTC (midnatt svensk tid = 23:00 dagen före) – räkna om till lokalt datum. */
 const ymd = (v: unknown) => (v ? new Date(String(v)).toLocaleDateString("sv-SE") : "");
 const spDate = (day: string) => `${day}T00:00:00Z`;
-const optional = (col: string | null, f: Record<string, unknown>) => (col ? str(f[col]) : undefined);
+/** Kolumnvärde där namnet matchas utan hänsyn till stora/små bokstäver (för kolumner som lagts till i efterhand). */
+const field = (f: Record<string, unknown>, col: string | null) => {
+  if (!col) return undefined;
+  if (col in f) return f[col];
+  const key = Object.keys(f).find((k) => k.toLowerCase() === col.toLowerCase());
+  return key ? f[key] : undefined;
+};
+const optional = (col: string | null, f: Record<string, unknown>) => str(field(f, col));
+const bool = (v: unknown) => (v == null || v === "" ? undefined : v === true || /^(ja|yes|true|1)$/i.test(String(v)));
+
+/** "Målvakt" → MV, "Utespelare" → U, back/forward om det står så. Tomt = utespelare. */
+const toPosition = (v?: string): Player["position"] =>
+  !v ? "U" : /m[aå]lvakt|^mv$|goal/i.test(v) ? "MV" : /^b$|back/i.test(v) ? "B" : /^f$|forward/i.test(v) ? "F" : "U";
 
 const toPlayer = ({ id, fields: f }: Item, listWebUrl?: string): Player => {
   const name = str(f[P.name]) ?? "";
@@ -105,7 +117,7 @@ const toPlayer = ({ id, fields: f }: Item, listWebUrl?: string): Player => {
     firstName,
     lastName: rest.join(" "),
     number: num(f[P.number]),
-    position: (optional(P.position, f) ?? "F") as Player["position"],
+    position: toPosition(optional(P.position, f)),
     level,
     shoots: optional(P.shoots, f) as Player["shoots"],
     birthYear: birthday ? Number(birthday.slice(0, 4)) : undefined,
@@ -115,6 +127,24 @@ const toPlayer = ({ id, fields: f }: Item, listWebUrl?: string): Player => {
     tagline: optional(P.tagline, f),
     callupCount: num(f[P.callupCount]),
     gameCount: num(f[P.gameCount]),
+    birthday: birthday || undefined,
+    line: optional(P.line, f),
+    levels: {
+      skating: num(f[P.levelSkating]),
+      technique: num(f[P.levelTechnique]),
+      shooting: num(f[P.levelShooting]),
+      gameSense: num(f[P.levelGameSense]),
+    },
+    contract: {
+      signed: bool(f[P.contractSigned]),
+      signedDate: ymd(f[P.contractSignedDate]) || undefined,
+      signedBy: optional(P.contractSignedBy, f),
+      version: optional(P.contractVersion, f),
+      reviewedWith: optional(P.contractReviewedWith, f),
+      sentTo: optional(P.contractSentTo, f),
+      sentDate: ymd(f[P.contractSentDate]) || undefined,
+    },
+    jerseyHandedOut: bool(f[P.jerseyHandedOut]),
   };
 };
 
@@ -127,7 +157,6 @@ const fromPlayer = (p: Player) => {
     [P.guardian2Email]: [g2, ...more].filter(Boolean).join("; ") || null,
     [P.quit]: !p.active,
   };
-  if (P.position) out[P.position] = p.position;
   if (P.shoots) out[P.shoots] = p.shoots ?? null;
   if (P.tagline) out[P.tagline] = p.tagline ?? null;
   return out;

@@ -9,7 +9,7 @@ export const strength = (team: Player[]) => team.reduce((s, p) => s + (p.level ?
  */
 export function balanceTeams(players: Player[], teamCount: number): Player[][] {
   const teams: Player[][] = Array.from({ length: teamCount }, () => []);
-  for (const pos of ["MV", "B", "F"] as const) {
+  for (const pos of ["MV", "U", "B", "F"] as const) {
     const group = players.filter((p) => p.position === pos).sort((a, b) => (b.level ?? 3) - (a.level ?? 3) || Math.random() - 0.5);
     for (const p of group) {
       const count = (t: Player[]) => t.filter((x) => x.position === pos).length;

@@ -1,10 +1,33 @@
-export type Position = "MV" | "B" | "F";
+/** MV = målvakt, U = utespelare (listan skiljer inte på back och forward), B/F om det anges. */
+export type Position = "MV" | "U" | "B" | "F";
 
 export const POSITION_LABEL: Record<Position, string> = {
   MV: "Målvakt",
+  U: "Utespelare",
   B: "Back",
   F: "Forward",
 };
+
+export const POSITION_ORDER: Position[] = ["MV", "U", "B", "F"];
+
+/** Nivåer per område (från val-kolumnerna). */
+export interface Levels {
+  skating?: number;
+  technique?: number;
+  shooting?: number;
+  gameSense?: number;
+}
+
+/** Kontraktsuppgifter från spelarlistan. */
+export interface Contract {
+  signed?: boolean;
+  signedDate?: string; // ÅÅÅÅ-MM-DD
+  signedBy?: string;
+  version?: string;
+  reviewedWith?: string;
+  sentTo?: string;
+  sentDate?: string; // ÅÅÅÅ-MM-DD
+}
 
 export interface Player {
   id: string;
@@ -25,6 +48,12 @@ export interface Player {
   /** Räknare från spelarlistan. */
   callupCount?: number;
   gameCount?: number;
+  /** ÅÅÅÅ-MM-DD */
+  birthday?: string;
+  levels?: Levels;
+  contract?: Contract;
+  jerseyHandedOut?: boolean;
+  line?: string;
 }
 
 export type MatchKind = "Poolspel" | "Seriematch" | "Träningsmatch" | "Cup";

@@ -24,6 +24,14 @@ const players: Player[] = NAMES.map(([firstName, lastName, position, level], i) 
   guardianEmails: [`${firstName.toLowerCase()}.forälder@example.com`],
   active: true,
   tagline: TAGLINES[i % TAGLINES.length],
+  birthday: `2016-${String((i % 12) + 1).padStart(2, "0")}-${String((i % 27) + 1).padStart(2, "0")}`,
+  gameCount: (i * 7) % 13,
+  callupCount: ((i * 7) % 13) + 2,
+  levels: { skating: ((level + i) % 5) + 1, technique: level, shooting: ((level + 2 * i) % 5) + 1, gameSense: Math.max(1, level - 1) },
+  contract: i % 4 === 3
+    ? { signed: false, sentDate: "2026-09-02", sentTo: `${firstName.toLowerCase()}.forälder@example.com` }
+    : { signed: true, signedDate: "2026-09-05", signedBy: `Förälder till ${firstName}`, version: "2", reviewedWith: "Tränare" },
+  jerseyHandedOut: i % 5 !== 0,
 }));
 
 const day = (offset: number) => {

@@ -44,8 +44,21 @@ export const lists = {
       /** Räknare som Power Appen höll uppdaterade – OBS: textkolumner i listan. */
       callupCount: "Antalkallelser",
       gameCount: "Antalmatcher",
-      /** Finns inte i listan (val-kolumnen "Line" används inte av Power Appen). Alla blir forwards. */
-      position: null as string | null,
+      /** Målvakt/utespelare (kolumnen "position"). Namnet matchas utan hänsyn till stora/små bokstäver. */
+      position: "position" as string | null,
+      line: "Line",
+      levelSkating: "Niv_x00e5_skridskor",
+      levelTechnique: "Niv_x00e5_teknik",
+      levelShooting: "Niv_x00e5_skott",
+      levelGameSense: "Niv_x00e5_speluppfattning",
+      contractSigned: "KontraktSignerat",
+      contractSignedDate: "KontraktSigneratDatum",
+      contractSignedBy: "KontraktSigneratAv",
+      contractVersion: "KontraktVersion",
+      contractReviewedWith: "KontraktGenomgangetMed",
+      contractSentTo: "ForalderEpost",
+      contractSentDate: "KontraktSkickatForalder",
+      jerseyHandedOut: "TrojaUtlamnad",
       shoots: null as string | null,
       tagline: null as string | null,
     },
