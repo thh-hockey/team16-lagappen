@@ -36,6 +36,9 @@ Utan `.env.local` körs appen med påhittad testdata (märkt "Testdata" uppe til
      - `http://localhost:5173/` (utveckling)
    - API-behörigheter (Microsoft Graph, *delegated*): `User.Read`, `Sites.ReadWrite.All`, `Mail.Send`.
      Godkänn med administratörsmedgivande. (Vill man snäva in kan `Sites.Selected` användas.)
+   - **Bara för lagledningen:** *Enterprise applications* → appen → *Properties* → *Assignment required* = **Ja**,
+     och lägg till ledarna under *Users and groups*. Andra konton i tenanten kan då inte logga in.
+     Koden är publik, men data visas bara efter inloggning och ligger kvar i SharePoint med listornas behörigheter.
 2. Skapa `.env.local` från `.env.example` med tenant-id, client-id och webbplatsen där listorna ligger.
 3. Listnamn och interna kolumnnamn står i `src/config.ts` och är hämtade ur exporten av Power Appen.
 
