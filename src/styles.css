@@ -102,9 +102,15 @@ label.inline select { padding: 6px 8px; border-radius: 8px; border: 1px solid va
 .flip-inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.2, .8, .2, 1); }
 .flip.flipped .flip-inner { transform: rotateY(180deg); }
 .flip .idol { position: absolute; inset: 0; aspect-ratio: auto; -webkit-backface-visibility: hidden; backface-visibility: hidden; cursor: inherit; }
-.flip .idol:hover { transform: none; }
+.flip .idol.idol-front, .flip .idol.idol-front:hover { transform: rotateY(0deg); }
 .flip .idol.idol-back, .flip .idol.idol-back:hover { transform: rotateY(180deg); }
-@media (prefers-reduced-motion: reduce) { .flip-inner { transition: none; } }
+/* Safari döljer inte alltid baksidan på delar med egen z-index (numret, positionen) – göm därför
+   den sida som vänt bort, precis när kortet passerar halvvägs. */
+.flip .idol-front { visibility: visible; transition: visibility 0s linear .3s; }
+.flip .idol-back { visibility: hidden; transition: visibility 0s linear .3s; }
+.flip.flipped .idol-front { visibility: hidden; }
+.flip.flipped .idol-back { visibility: visible; }
+@media (prefers-reduced-motion: reduce) { .flip-inner, .flip .idol-front, .flip .idol-back { transition: none; } }
 
 .idol-back { background: linear-gradient(170deg, color-mix(in srgb, var(--c) 14%, var(--card)), var(--card) 40%); font-size: 12px; line-height: 1.35; }
 .back-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px; color: #fff;
