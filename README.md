@@ -57,7 +57,15 @@ dess interna namn i `src/config.ts` (fälten som står `null`), så börjar appe
 Appen ligger på **Azure Static Web Apps** (gratisnivån räcker). GitHub Actions bygger och publicerar
 automatiskt vid varje push till `main` (`.github/workflows/azure-static-web-apps.yml`).
 
-Engångsinställning:
+**Snabbast:** öppna [Azure Cloud Shell](https://shell.azure.com) (Bash) som global administratör och kör
+```bash
+gh auth login
+gh repo clone thh-hockey/team16-lagappen && cd team16-lagappen && git checkout claude/stam-av-sharepoint-kolumner
+bash scripts/azure-setup.sh
+```
+Skriptet skapar app-registreringen, Static Web App-resursen, GitHub-secret/variabler och Teams-paketet.
+
+Engångsinställning för hand:
 1. Azure-portalen → *Skapa en resurs* → *Static Web App*. Plan **Free**, region **West Europe**,
    distributionskälla **Other** (arbetsflödet finns redan i repot – välj inte GitHub, då skapas ett till).
 2. Öppna resursen → *Hantera distributionstoken* → kopiera token.

@@ -2,7 +2,14 @@
 // Användning:  APP_URL=https://thh-hockey.github.io/team16-lagappen/ npm run teams:package
 // Resultat:    teams/build/THH-Lagappen.zip
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { crc32 } from "node:zlib";
+import * as zlib from "node:zlib";
+
+// zlib.crc32 finns från Node 22 – egen variant för äldre Node (t.ex. Azure Cloud Shell).
+const crc32 = zlib.crc32 ?? ((buf) => {
+  let c = ~0;
+  for (const b of buf) { c ^= b; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); }
+  return ~c >>> 0;
+});
 
 const appUrl = process.env.APP_URL;
 if (!appUrl || !appUrl.startsWith("https://")) {
