@@ -31,8 +31,8 @@ Utan `.env.local` körs appen med påhittad testdata (märkt "Testdata" uppe til
 
 1. **App-registrering i Entra ID** (Microsoft Entra admin center → App registrations → New):
    - Plattform **Single-page application** med redirect-URI:er:
-     - `https://<appens-adress>/` (t.ex. GitHub Pages-adressen)
-     - `brk-multihub://<appens-domän>` (krävs för inloggning inne i Teams, NAA)
+     - `https://thh-hockey.github.io/team16-lagappen/`
+     - `brk-multihub://thh-hockey.github.io` (krävs för inloggning inne i Teams, NAA)
      - `http://localhost:5173/` (utveckling)
    - API-behörigheter (Microsoft Graph, *delegated*): `User.Read`, `Sites.ReadWrite.All`, `Mail.Send`.
      Godkänn med administratörsmedgivande. (Vill man snäva in kan `Sites.Selected` användas.)
@@ -54,38 +54,26 @@ dess interna namn i `src/config.ts` (fälten som står `null`), så börjar appe
 
 ## Publicera
 
-Appen ligger på **Azure Static Web Apps** (gratisnivån räcker). GitHub Actions bygger och publicerar
-automatiskt vid varje push till `main` (`.github/workflows/azure-static-web-apps.yml`).
+Appen ligger på **GitHub Pages**: https://thh-hockey.github.io/team16-lagappen/
+GitHub Actions bygger och publicerar automatiskt vid varje push till `main` (`.github/workflows/pages.yml`).
+Samma körning bygger Teams-paketet – ladda ner det under körningens *Artifacts* (`THH-Lagappen-teams`).
 
-**Snabbast:** öppna [Azure Cloud Shell](https://shell.azure.com) (Bash) som global administratör och kör
-```bash
-gh auth login
-gh repo clone thh-hockey/team16-lagappen && cd team16-lagappen && git checkout claude/stam-av-sharepoint-kolumner
-bash scripts/azure-setup.sh
-```
-Skriptet skapar app-registreringen, Static Web App-resursen, GitHub-secret/variabler och Teams-paketet.
-
-Engångsinställning för hand:
-1. Azure-portalen → *Skapa en resurs* → *Static Web App*. Plan **Free**, region **West Europe**,
-   distributionskälla **Other** (arbetsflödet finns redan i repot – välj inte GitHub, då skapas ett till).
-2. Öppna resursen → *Hantera distributionstoken* → kopiera token.
-3. GitHub → repot → *Settings* → *Secrets and variables* → *Actions*:
-   - *Secrets*: `AZURE_STATIC_WEB_APPS_API_TOKEN` = token från steg 2
-   - *Variables*: `VITE_TENANT_ID`, `VITE_CLIENT_ID`, `VITE_SP_SITE` (samma värden som i `.env.local`)
-4. Kör arbetsflödet (*Actions* → *Publicera till Azure Static Web Apps* → *Run workflow*) eller pusha till `main`.
-5. Appens adress står på resursens översiktssida (`https://<namn>.azurestaticapps.net/`). Lägg till den
-   som redirect-URI i app-registreringen, plus `brk-multihub://<namn>.azurestaticapps.net`.
+Inställningar (en gång):
+- *Settings → Pages*: källa **GitHub Actions**.
+- *Settings → Secrets and variables → Actions → Variables*: `VITE_TENANT_ID`, `VITE_CLIENT_ID`, `VITE_SP_SITE`
+  (samma värden som i `.env.local` – inga hemligheter).
+- I app-registreringen: redirect-URI `https://thh-hockey.github.io/team16-lagappen/` och
+  `brk-multihub://thh-hockey.github.io`.
 
 ### Som Teams-app i vänsterspalten
 
 Appen är en *personlig app* (`staticTabs`) med flikarna Matcher och Spelare – den hamnar i Teams
 vänsterspalt och kan fästas där. Den läggs inte som flik i en kanal eller chatt.
 
-1. Lägg upp `dist/` på en https-adress (se ovan) och lägg till adressen som redirect-URI
-   i app-registreringen, plus `brk-multihub://<domänen>`.
-2. Bygg paketet:
+1. Publicera appen (se ovan).
+2. Hämta paketet från publiceringskörningens *Artifacts*, eller bygg det själv:
    ```bash
-   APP_URL=https://<appens-adress>/ npm run teams:package
+   APP_URL=https://thh-hockey.github.io/team16-lagappen/ npm run teams:package
    ```
    → `teams/build/THH-Lagappen.zip`
 3. Ladda upp zip-filen: Teams administrationscenter → *Teams-appar* → *Hantera appar* → *Ladda upp ny app*

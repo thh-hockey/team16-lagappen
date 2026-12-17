@@ -1,0 +1,64 @@
+# Bygger appen och publicerar den på GitHub Pages (https://thh-hockey.github.io/team16-lagappen/)
+# vid varje push till main. Bygger också Teams-paketet, som laddas ner under körningens "Artifacts".
+# Variabler i GitHub (Settings → Secrets and variables → Actions → Variables):
+#   VITE_TENANT_ID, VITE_CLIENT_ID, VITE_SP_SITE – samma värden som i .env.local (inga hemligheter)
+name: Publicera på GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+        env:
+          VITE_TENANT_ID: ${{ vars.VITE_TENANT_ID }}
+          VITE_CLIENT_ID: ${{ vars.VITE_CLIENT_ID }}
+          VITE_SP_SITE: ${{ vars.VITE_SP_SITE }}
+
+      - id: pages
+        uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+      - run: npm run teams:package
+        env:
+          APP_URL: ${{ steps.pages.outputs.base_url }}/
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: THH-Lagappen-teams
+          path: teams/build/THH-Lagappen.zip
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
