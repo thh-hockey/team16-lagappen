@@ -71,3 +71,9 @@ export const isInTeams = () => inTeams;
 
 /** Utanför Teams måste användaren klicka på "Logga in" första gången (annars blockerar webbläsaren popupen). */
 export const needsLogin = () => !!pca && !inTeams && pca.getAllAccounts().length === 0;
+
+/** Approllerna (Isledare/Ledare/Foralder) i den inloggades ID-token. */
+export function tokenRoles(): unknown {
+  const account = pca?.getActiveAccount() ?? pca?.getAllAccounts()[0];
+  return account?.idTokenClaims?.roles;
+}

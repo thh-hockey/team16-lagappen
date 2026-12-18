@@ -1,11 +1,15 @@
 import { useMemo, useState } from "react";
 import { PlayerCard } from "../components/PlayerCard";
+import { PlayerEditor } from "../components/PlayerEditor";
+import { usePerms } from "../roles";
 import type { Player, Position } from "../types";
 import { POSITION_LABEL, POSITION_ORDER } from "../types";
 
 const plural = (p: Position) => ({ MV: "Målvakter", U: "Utespelare", B: "Backar", F: "Forwards" })[p];
 
-export function Players({ players }: { players: Player[] }) {
+export function Players({ players, onChanged }: { players: Player[]; onChanged: () => void }) {
+  const perms = usePerms();
+  const [editing, setEditing] = useState<Player | "new" | null>(null);
   const [filter, setFilter] = useState<Position | "alla">("alla");
   const [q, setQ] = useState("");
 
@@ -28,11 +32,23 @@ export function Players({ players }: { players: Player[] }) {
             </button>
           ))}
         </div>
+        {perms.edit && <><span className="spacer" /><button className="btn primary" onClick={() => setEditing("new")}>+ Ny spelare</button></>}
       </div>
-      <p className="muted hint">Klicka på ett kort för att vända det och se mer om spelaren.</p>
+      <p className="muted hint">
+        Klicka på ett kort för att vända det och se mer om spelaren.
+        {perms.edit && <> Tryck på <b>Ändra</b> på baksidan för att uppdatera uppgifterna{perms.levels ? " och nivåerna" : ""}.</>}
+      </p>
       <div className="idol-grid">
-        {shown.map((p) => <PlayerCard key={p.id} player={p} />)}
+        {shown.map((p) => <PlayerCard key={p.id} player={p} onEdit={() => setEditing(p)} />)}
       </div>
+      {editing && (
+        <PlayerEditor
+          id={editing === "new" ? "new" : editing.id}
+          name={editing === "new" ? "" : `${editing.firstName} ${editing.lastName}`}
+          onClose={() => setEditing(null)}
+          onSaved={onChanged}
+        />
+      )}
     </section>
   );
 }

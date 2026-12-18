@@ -1,4 +1,4 @@
-import type { Callup, Match, Opponent, Player, Position } from "../types";
+import type { Callup, FieldValues, ListColumn, Match, Opponent, Player, Position } from "../types";
 import type { DataSource } from "./source";
 
 // Påhittade testspelare – inga riktiga barn.
@@ -66,6 +66,53 @@ let callups: Callup[] = past.flatMap((m, mi) =>
     }));
 const delay = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(v)), 120));
 
+// Kolumner som i spelarlistan i SharePoint (förenklat) – för att prova redigeringen utan SharePoint.
+const LVL = ["1", "2", "3", "4", "5"];
+const COLUMNS: ListColumn[] = [
+  { name: "Title", label: "Namn", type: "text", required: true, group: "spelare" },
+  { name: "Nummer", label: "Nummer", type: "number", group: "spelare" },
+  { name: "position", label: "Position", type: "choice", choices: ["Målvakt", "Utespelare"], group: "spelare" },
+  { name: "F_x00f6_delsedag", label: "Födelsedag", type: "date", group: "spelare" },
+  { name: "Line", label: "Line", type: "text", group: "spelare" },
+  { name: "TrojaUtlamnad", label: "Tröja utlämnad", type: "boolean", group: "spelare" },
+  { name: "Slutat", label: "Slutat", type: "boolean", group: "spelare" },
+  { name: "Foralder1Epost", label: "Förälder 1 e-post", type: "text", group: "kontakt" },
+  { name: "Foralder2Epost", label: "Förälder 2 e-post", type: "text", group: "kontakt" },
+  { name: "KontraktSignerat", label: "Kontrakt signerat", type: "boolean", group: "kontrakt" },
+  { name: "KontraktSigneratDatum", label: "Kontrakt signerat datum", type: "date", group: "kontrakt" },
+  { name: "KontraktSigneratAv", label: "Kontrakt signerat av", type: "text", group: "kontrakt" },
+  { name: "Niv_x00e5_skridskor", label: "Nivå skridskor", type: "choice", choices: LVL, group: "nivaer" },
+  { name: "Niv_x00e5_teknik", label: "Nivå teknik", type: "choice", choices: LVL, group: "nivaer" },
+  { name: "Niv_x00e5_skott", label: "Nivå skott", type: "choice", choices: LVL, group: "nivaer" },
+  { name: "Niv_x00e5_speluppfattning", label: "Nivå speluppfattning", type: "choice", choices: LVL, group: "nivaer" },
+  { name: "Antalkallelser", label: "Antal kallelser", type: "text", group: "ovrigt" },
+  { name: "Antalmatcher", label: "Antal matcher", type: "text", group: "ovrigt" },
+];
+const s = (n?: number) => (n == null ? null : String(n));
+const toFields = (p: Player): FieldValues => ({
+  Title: `${p.firstName} ${p.lastName}`, Nummer: p.number ?? null, position: p.position === "MV" ? "Målvakt" : "Utespelare",
+  F_x00f6_delsedag: p.birthday ?? null, Line: p.line ?? null, TrojaUtlamnad: p.jerseyHandedOut ?? null, Slutat: !p.active,
+  Foralder1Epost: p.guardianEmails[0] ?? null, Foralder2Epost: p.guardianEmails[1] ?? null,
+  KontraktSignerat: p.contract?.signed ?? null, KontraktSigneratDatum: p.contract?.signedDate ?? null, KontraktSigneratAv: p.contract?.signedBy ?? null,
+  Niv_x00e5_skridskor: s(p.levels?.skating), Niv_x00e5_teknik: s(p.levels?.technique), Niv_x00e5_skott: s(p.levels?.shooting),
+  Niv_x00e5_speluppfattning: s(p.levels?.gameSense), Antalkallelser: s(p.callupCount), Antalmatcher: s(p.gameCount),
+});
+const applyFields = (p: Player, f: FieldValues): Player => {
+  const v = { ...toFields(p), ...f };
+  const n = (x: unknown) => (x == null || x === "" ? undefined : Number(x));
+  const [firstName = "", ...rest] = String(v.Title ?? "").trim().split(/\s+/);
+  const levels = { skating: n(v.Niv_x00e5_skridskor), technique: n(v.Niv_x00e5_teknik), shooting: n(v.Niv_x00e5_skott), gameSense: n(v.Niv_x00e5_speluppfattning) };
+  const ls = Object.values(levels).filter((x): x is number => x != null);
+  return {
+    ...p, firstName, lastName: rest.join(" "), number: n(v.Nummer), position: v.position === "Målvakt" ? "MV" : p.position === "MV" ? "U" : p.position,
+    birthday: (v.F_x00f6_delsedag as string) || undefined, line: (v.Line as string) || undefined, jerseyHandedOut: v.TrojaUtlamnad as boolean,
+    active: !v.Slutat, guardianEmails: [v.Foralder1Epost, v.Foralder2Epost].filter(Boolean).map(String),
+    contract: { ...p.contract, signed: v.KontraktSignerat as boolean, signedDate: (v.KontraktSigneratDatum as string) || undefined, signedBy: (v.KontraktSigneratAv as string) || undefined },
+    levels, level: ls.length ? ls.reduce((a, b) => a + b, 0) / ls.length : undefined,
+    callupCount: n(v.Antalkallelser), gameCount: n(v.Antalmatcher),
+  };
+};
+
 export const mockSource: DataSource = {
   kind: "mock",
   listPlayers: () => delay(players),
@@ -73,6 +120,18 @@ export const mockSource: DataSource = {
     const i = players.findIndex((x) => x.id === p.id);
     if (i >= 0) players[i] = p; else players.push({ ...p, id: `p${players.length + 1}` });
     return delay(p);
+  },
+  playerColumns: () => delay(COLUMNS),
+  async getPlayerFields(id) {
+    const p = players.find((x) => x.id === id);
+    return delay(p ? toFields(p) : {});
+  },
+  async savePlayerFields(id, fields) {
+    const i = players.findIndex((x) => x.id === id);
+    if (i >= 0) { players[i] = applyFields(players[i], fields); return delay(id); }
+    const p = applyFields({ id: `p${players.length + 1}`, firstName: "", lastName: "", position: "U", guardianEmails: [], active: true }, fields);
+    players.push(p);
+    return delay(p.id);
   },
   listMatches: () => delay(matches),
   async saveMatch(m) {

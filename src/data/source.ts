@@ -1,10 +1,16 @@
-import type { Callup, Match, Opponent, Player } from "../types";
+import type { Callup, FieldValues, ListColumn, Match, Opponent, Player } from "../types";
 
 /** Allt appen behöver från datakällan. Två implementationer: testdata och SharePoint via Graph. */
 export interface DataSource {
   readonly kind: "mock" | "sharepoint";
   listPlayers(): Promise<Player[]>;
   savePlayer(p: Player): Promise<Player>;
+  /** Spelarlistans redigerbara kolumner (från listans kolumndefinitioner). */
+  playerColumns(): Promise<ListColumn[]>;
+  /** En spelares alla kolumnvärden, för redigering. */
+  getPlayerFields(id: string): Promise<FieldValues>;
+  /** Sparar ändrade kolumner. id "new" skapar en ny spelare. Returnerar id:t. */
+  savePlayerFields(id: string, fields: FieldValues): Promise<string>;
   listMatches(): Promise<Match[]>;
   /** Sparar matchen. Id:t kan ändras (i SharePoint är id = motståndare + datum). */
   saveMatch(m: Match): Promise<Match>;

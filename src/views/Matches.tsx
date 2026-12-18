@@ -4,6 +4,7 @@ import { useMockData } from "../config";
 import { data } from "../data";
 import type { Match, MatchKind, Opponent, Player } from "../types";
 import { isEvent } from "../types";
+import { usePerms } from "../roles";
 import { TeamBuilder } from "./TeamBuilder";
 
 const KINDS: MatchKind[] = ["Poolspel", "Seriematch", "Träningsmatch", "Cup"];
@@ -11,6 +12,7 @@ const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { wee
 
 export function Matches({ matches, players, opponents, onSave, openId }: { matches: Match[]; players: Player[]; opponents: Opponent[]; onSave: (m: Match) => Promise<Match>; openId?: string }) {
   // openId: startsidan kan öppna lagbygget för en match direkt.
+  const perms = usePerms();
   const [selected, setSelected] = useState<Match | null>(() => matches.find((m) => m.id === openId) ?? null);
   const [editing, setEditing] = useState<Match | null>(null);
   const [today] = useState(() => new Date().toLocaleDateString("sv-SE"));
@@ -30,7 +32,7 @@ export function Matches({ matches, players, opponents, onSave, openId }: { match
     <section>
       <div className="toolbar">
         <h2>Matcher & kallelser</h2>
-        <button className="btn primary" onClick={() => setEditing({ id: "new", title: "", kind: "Poolspel", date: new Date().toISOString() })}>+ Ny match</button>
+        {perms.edit && <button className="btn primary" onClick={() => setEditing({ id: "new", title: "", kind: "Poolspel", date: new Date().toISOString() })}>+ Ny match</button>}
       </div>
       <div className="match-list">
         {upcoming.map((m) => (
@@ -46,8 +48,8 @@ export function Matches({ matches, players, opponents, onSave, openId }: { match
               <p className="muted">{fmtDate(m.date)}{m.meetTime && ` · samling ${m.meetTime}`}{m.venue && ` · ${m.venue}`}</p>
             </div>
             <div className="match-actions">
-              <button className="btn" onClick={() => setEditing(m)}>Ändra</button>
-              <button className="btn primary" onClick={() => setSelected(m)}>Ta ut lag →</button>
+              {perms.edit && <button className="btn" onClick={() => setEditing(m)}>Ändra</button>}
+              <button className="btn primary" onClick={() => setSelected(m)}>{perms.edit ? "Ta ut lag →" : "Visa laget →"}</button>
             </div>
           </article>
         ))}

@@ -58,6 +58,37 @@ Saknas i listorna idag, och sparas därför inte: vilket lag en spelare
 är uttagen i (Lag 1/Lag 2), samt matchens typ, samlingstid, plats och info. Skapa en kolumn och fyll i
 dess interna namn i `src/config.ts` (fälten som står `null`), så börjar appen läsa och spara den.
 
+## Roller och behörighet
+
+Appen har tre roller. Rollen kommer från **approller** i app-registreringen och följer med i inloggningen.
+
+| Roll (värde i Entra) | Ser | Kan ändra |
+|---|---|---|
+| **Isledare** | Allt, även spelarnas nivåer | Allt, även nivåerna |
+| **Ledare** | Allt utom nivåerna | Spelare, matcher, uttagningar och kallelser |
+| **Foralder** | Spelare (namn, nummer, bild, position, födelsedag), matcher och lagindelningar | Inget |
+
+Den som inte har någon roll räknas som **förälder**. Tilldela därför dig själv och övriga ledare en roll innan
+den här versionen tas i bruk.
+
+**Så här sätter du upp det (en gång)** i Entra administrationscenter:
+1. *Appregistreringar → appen → Approller → Skapa approll*, tre gånger:
+   visningsnamn och värde `Isledare`, `Ledare` och `Foralder` (utan ö). Tillåtna medlemstyper: *Användare/grupper*.
+2. *Företagsprogram → appen → Användare och grupper → Lägg till användare/grupp*: välj personer och roll.
+   Grupper (t.ex. "Team 16 Isledare") kan bara väljas med Entra ID P1 – annars läggs personerna till en och en.
+3. Föräldrar: *Användare → Ny användare → Bjud in extern användare* (de loggar in med sin vanliga e-post), ge dem
+   rollen `Foralder` och läsrätt till SharePoint-webbplatsen (eller bara listorna Team 16 Spelare, Matcher och Motståndare).
+4. Valfritt: *Företagsprogram → appen → Egenskaper → Tilldelning krävs = Ja*, så kan bara den som har en roll logga in.
+
+Rollen läses vid inloggning – den som fått en ny roll behöver logga ut och in igen (i Teams: stäng och öppna appen).
+
+**OBS – nivåerna döljs i appen, inte i SharePoint.** Den som har läsrätt till spelarlistan kan se nivåkolumnerna
+direkt i SharePoint. Vill ni att de verkligen ska vara oåtkomliga för föräldrar behöver nivåerna flyttas till en
+egen lista som bara isledarna har behörighet till.
+
+**Redigera spelare:** vänd kortet och tryck på *Ändra*. Formuläret byggs av spelarlistans kolumner, så en ny kolumn
+i listan dyker upp där automatiskt. Bara ändrade fält sparas. Bild, beräknade kolumner och uppslag ändras i SharePoint.
+
 ## Publicera
 
 Appen ligger på **GitHub Pages**: https://thh-hockey.github.io/team16-lagappen/
