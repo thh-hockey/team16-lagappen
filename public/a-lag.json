@@ -1,0 +1,359 @@
+{
+ "updated": "2026-12-18T07:53:53.106Z",
+ "team": "Tyresö Hanviken",
+ "table": {
+  "pos": 12,
+  "of": 20,
+  "games": 20,
+  "points": 27
+ },
+ "games": [
+  {
+   "date": "2026-09-23T19:00",
+   "home": false,
+   "opponent": "Nyköpings SK",
+   "venue": "Stora Hallen",
+   "series": "Hockeyettan Södra",
+   "score": [
+    0,
+    2
+   ]
+  },
+  {
+   "date": "2026-09-26T16:00",
+   "home": true,
+   "opponent": "Mariestad BoIS HC",
+   "venue": "Tyresö ishall",
+   "series": "Hockeyettan Södra",
+   "score": [
+    4,
+    5
+   ]
+  },
+  {
+   "date": "2026-10-03T16:00",
+   "home": false,
+   "opponent": "Mörrums GoIS IK",
+   "venue": "Jössarinken A-hall",
+   "series": "Hockeyettan Södra",
+   "score": [
+    2,
+    5
+   ]
+  },
+  {
+   "date": "2026-10-04T14:00",
+   "home": false,
+   "opponent": "Karlskrona HK",
+   "venue": "NKT Arena Karlskrona A-Hall",
+   "series": "Hockeyettan Södra",
+   "score": [
+    2,
+    3
+   ]
+  },
+  {
+   "date": "2026-10-10T16:00",
+   "home": true,
+   "opponent": "Tingsryds AIF",
+   "venue": "Tyresö ishall",
+   "series": "Hockeyettan Södra",
+   "score": [
+    2,
+    4
+   ]
+  },
+  {
+   "date": "2026-10-16T19:00",
+   "home": false,
+   "opponent": "Boro/Vetlanda HC",
+   "venue": "KFK Mekan Arena",
+   "series": "Hockeyettan Södra",
+   "score": [
+    3,
+    1
+   ]
+  },
+  {
+   "date": "2026-10-18T14:00",
+   "home": true,
+   "opponent": "Tyringe SoSS",
+   "venue": "Tyresö ishall",
+   "series": "Hockeyettan Södra",
+   "score": [
+    5,
+    2
+   ]
+  },
+  {
+   "date": "2026-10-23T19:00",
+   "home": false,
+   "opponent": "Västerviks IK",
+   "venue": "LF Arena",
+   "series": "Hockeyettan Södra",
+   "score": [
+    4,
+    3
+   ]
+  },
+  {
+   "date": "2026-10-25T16:00",
+   "home": true,
+   "opponent": "Grums IK",
+   "venue": "Tyresö ishall",
+   "series": "Hockeyettan Södra",
+   "score": [
+    3,
+    6
+   ]
+  },
+  {
+   "date": "2026-10-30T19:00",
+   "home": false,
+   "opponent": "HC Dalen",
+   "venue": "Smedjehov",
+   "series": "Hockeyettan Södra",
+   "score": [
+    2,
+    4
+   ]
+  },
+  {
+   "date": "2026-11-01T16:00",
+   "home": true,
+   "opponent": "Tranås AIF",
+   "venue": "Tyresö ishall",
+   "series": "Hockeyettan Södra",
+   "score": [
+    4,
+    1
+   ]
+  },
+  {
+   "date": "2026-11-11T19:00",
+   "home": false,
+   "opponent": "HC Vita Hästen",
+   "venue": "Himmelstalundshallen",
+   "series": "Hockeyettan Södra",
+   "score": [
+    1,
+    3
+   ]
+  },
+  {
+   "date": "2026-11-15T16:00",
+   "home": true,
+   "opponent": "Grästorps IK",
+   "venue": "Tyresö ishall",
+   "series": "Hockeyettan Södra",
+   "score": [
+    3,
+    2
+   ]
+  },
+  {
+   "date": "2026-11-18T19:00",
+   "home": true,
+   "opponent": "Mjölby HC",
+   "venue": "Tyresö ishall",
+   "series": "Hockeyettan Södra",
+   "score": [
+    2,
+    6
+   ]
+  },
+  {
+   "date": "2026-11-21T16:00",
+   "home": false,
+   "opponent": "Borås HC",
+   "venue": "Borås Ishall",
+   "series": "Hockeyettan Södra",
+   "score": [
+    3,
+    4
+   ]
+  },
+  {
+   "date": "2026-11-22T14:00",
+   "home": false,
+   "opponent": "Kungälvs IK",
+   "venue": "Oasen",
+   "series": "Hockeyettan Södra",
+   "score": [
+    7,
+    1
+   ]
+  },
+  {
+   "date": "2026-11-28T16:00",
+   "home": true,
+   "opponent": "Halmstad Hammers HC",
+   "venue": "Tyresö ishall",
+   "series": "Hockeyettan Södra",
+   "score": [
+    3,
+    1
+   ]
+  },
+  {
+   "date": "2026-12-05T16:00",
+   "home": true,
+   "opponent": "IF Troja-Ljungby",
+   "venue": "Tyresö ishall",
+   "series": "Hockeyettan Södra",
+   "score": [
+    0,
+    4
+   ]
+  },
+  {
+   "date": "2026-12-11T19:00",
+   "home": false,
+   "opponent": "Mariestad BoIS HC",
+   "venue": "Mariehus Arena",
+   "series": "Hockeyettan Södra",
+   "score": [
+    4,
+    3
+   ]
+  },
+  {
+   "date": "2026-12-12T16:00",
+   "home": true,
+   "opponent": "Mörrums GoIS IK",
+   "venue": "Tyresö ishall",
+   "series": "Hockeyettan Södra",
+   "score": [
+    4,
+    0
+   ]
+  },
+  {
+   "date": "2026-12-18T19:00",
+   "home": false,
+   "opponent": "Grums IK",
+   "venue": "Billerudhallen",
+   "series": "Hockeyettan Södra"
+  },
+  {
+   "date": "2026-12-28T19:00",
+   "home": true,
+   "opponent": "Huddinge IK",
+   "venue": "Tyresö ishall",
+   "series": "Hockeyettan Södra"
+  },
+  {
+   "date": "2026-12-30T19:00",
+   "home": false,
+   "opponent": "Huddinge IK",
+   "venue": "Björkängshallen",
+   "series": "Hockeyettan Södra"
+  },
+  {
+   "date": "2027-01-03T16:00",
+   "home": true,
+   "opponent": "Västerviks IK",
+   "venue": "Tyresö ishall",
+   "series": "Hockeyettan Södra"
+  },
+  {
+   "date": "2027-01-06T16:00",
+   "home": true,
+   "opponent": "HC Vita Hästen",
+   "venue": "Tyresö ishall",
+   "series": "Hockeyettan Södra"
+  },
+  {
+   "date": "2027-01-10T16:00",
+   "home": false,
+   "opponent": "Mjölby HC",
+   "venue": "ProTrain Arena",
+   "series": "Hockeyettan Södra"
+  },
+  {
+   "date": "2027-01-15T19:00",
+   "home": true,
+   "opponent": "Karlskrona HK",
+   "venue": "Tyresö ishall",
+   "series": "Hockeyettan Södra"
+  },
+  {
+   "date": "2027-01-22T19:00",
+   "home": false,
+   "opponent": "Grästorps IK",
+   "venue": "Åse & Viste Arena",
+   "series": "Hockeyettan Södra"
+  },
+  {
+   "date": "2027-01-24T16:00",
+   "home": true,
+   "opponent": "HC Dalen",
+   "venue": "Tyresö ishall",
+   "series": "Hockeyettan Södra"
+  },
+  {
+   "date": "2027-01-30T15:00",
+   "home": false,
+   "opponent": "IF Troja-Ljungby",
+   "venue": "SP Arena",
+   "series": "Hockeyettan Södra"
+  },
+  {
+   "date": "2027-01-31T14:00",
+   "home": false,
+   "opponent": "Halmstad Hammers HC",
+   "venue": "Halmstad Arena",
+   "series": "Hockeyettan Södra"
+  },
+  {
+   "date": "2027-02-03T19:00",
+   "home": true,
+   "opponent": "Nyköpings SK",
+   "venue": "Tyresö ishall",
+   "series": "Hockeyettan Södra"
+  },
+  {
+   "date": "2027-02-06T16:00",
+   "home": true,
+   "opponent": "Borås HC",
+   "venue": "Tyresö ishall",
+   "series": "Hockeyettan Södra"
+  },
+  {
+   "date": "2027-02-10T19:00",
+   "home": false,
+   "opponent": "Tranås AIF",
+   "venue": "Tranås Åkeri Arena",
+   "series": "Hockeyettan Södra"
+  },
+  {
+   "date": "2027-02-13T16:00",
+   "home": true,
+   "opponent": "Kungälvs IK",
+   "venue": "Tyresö ishall",
+   "series": "Hockeyettan Södra"
+  },
+  {
+   "date": "2027-02-20T16:00",
+   "home": false,
+   "opponent": "Tyringe SoSS",
+   "venue": "Tyrs Hov Sportcentra",
+   "series": "Hockeyettan Södra"
+  },
+  {
+   "date": "2027-02-21T15:00",
+   "home": false,
+   "opponent": "Tingsryds AIF",
+   "venue": "Holtab House",
+   "series": "Hockeyettan Södra"
+  },
+  {
+   "date": "2027-02-27T16:00",
+   "home": true,
+   "opponent": "Boro/Vetlanda HC",
+   "venue": "Tyresö ishall",
+   "series": "Hockeyettan Södra"
+  }
+ ],
+ "source": "https://stats.swehockey.se/ScheduleAndResults/Schedule/21041"
+}

@@ -1,6 +1,6 @@
-# THH Team 16 – Lagappen
+# THH Team 16
 
-Lagets egen app för **spelare (idolkort)**, **matcher** och **kallelser/lagbygge**, som en egen app i Microsoft Teams (ikon i vänsterspalten).
+Lagets egen app med **startsida** (nästa match, födelsedagar, A-lagets nästa hemmamatch, status i laget), **spelare (idolkort)**, **matcher** och **kallelser/lagbygge**, som en egen app i Microsoft Teams (ikon i vänsterspalten).
 Data ligger kvar i lagets **SharePoint-listor** – appen läser och skriver dem via Microsoft Graph med den
 inloggade ledarens egna rättigheter. Ingen Power Apps-licens och ingen egen server behövs.
 
@@ -61,8 +61,11 @@ dess interna namn i `src/config.ts` (fälten som står `null`), så börjar appe
 ## Publicera
 
 Appen ligger på **GitHub Pages**: https://thh-hockey.github.io/team16-lagappen/
-GitHub Actions bygger och publicerar automatiskt vid varje push till `main` (`.github/workflows/pages.yml`).
-Samma körning bygger Teams-paketet – ladda ner det under körningens *Artifacts* (`THH-Lagappen-teams`).
+GitHub Actions bygger och publicerar automatiskt vid varje push till `main` (`.github/workflows/pages.yml`) och varje morgon.
+Morgonkörningen hämtar A-lagets spelschema och tabelläge från stats.swehockey.se (`scripts/a-lag.mjs` → `public/a-lag.json`),
+som startsidan visar. Ny säsong eller serie: ändra serie-id:t (`A_LAG_SERIER`, standard `21041` = Hockeyettan Södra) i skriptet.
+Appen kan läggas till på hemskärmen (Safari: Dela → Lägg till på hemskärmen; Chrome/Edge: Installera) och får då klubbloggan som ikon.
+Samma körning bygger Teams-paketet – ladda ner det under körningens *Artifacts* (`THH-Team16-teams`).
 
 Inställningar (en gång):
 - *Settings → Pages*: källa **GitHub Actions**.
@@ -81,7 +84,7 @@ vänsterspalt och kan fästas där. Den läggs inte som flik i en kanal eller ch
    ```bash
    APP_URL=https://thh-hockey.github.io/team16-lagappen/ npm run teams:package
    ```
-   → `teams/build/THH-Lagappen.zip`
+   → `teams/build/THH-Team16.zip`
 3. Ladda upp zip-filen: Teams administrationscenter → *Teams-appar* → *Hantera appar* → *Ladda upp ny app*
    (eller i Teams: *Appar* → *Hantera dina appar* → *Ladda upp en app*, om anpassade appar är tillåtna).
 4. Fäst ikonen: högerklicka på appen i vänsterspalten → *Fäst*. För alla i laget: administrationscenter →

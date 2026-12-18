@@ -1,5 +1,5 @@
 # Bygger appen och publicerar den på GitHub Pages (https://thh-hockey.github.io/team16-lagappen/)
-# vid varje push till main. Bygger också Teams-paketet, som laddas ner under körningens "Artifacts".
+# vid varje push till main, och varje morgon så att A-lagets matcher och tabell på startsidan är aktuella. Bygger också Teams-paketet, som laddas ner under körningens "Artifacts".
 # Variabler i GitHub (Settings → Secrets and variables → Actions → Variables):
 #   VITE_TENANT_ID, VITE_CLIENT_ID, VITE_SP_SITE – samma värden som i .env.local (inga hemligheter)
 name: Publicera på GitHub Pages
@@ -7,6 +7,8 @@ name: Publicera på GitHub Pages
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 4 * * *" # varje morgon (UTC) – hämtar A-lagets schema på nytt
   workflow_dispatch:
 
 permissions:
@@ -31,6 +33,9 @@ jobs:
 
       - run: npm ci
 
+      # A-lagets schema och tabell från swehockey → public/a-lag.json (behåller den incheckade filen om det misslyckas)
+      - run: node scripts/a-lag.mjs
+
       - run: npm run build
         env:
           VITE_TENANT_ID: ${{ vars.VITE_TENANT_ID }}
@@ -50,8 +55,8 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: THH-Lagappen-teams
-          path: teams/build/THH-Lagappen.zip
+          name: THH-Team16-teams
+          path: teams/build/THH-Team16.zip
 
   deploy:
     needs: build
