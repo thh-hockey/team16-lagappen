@@ -1,6 +1,6 @@
 // Bygger Teams-paketet (zip med manifest och ikoner) som laddas upp i Teams.
 // Användning:  APP_URL=https://thh-hockey.github.io/team16-lagappen/ npm run teams:package
-// Resultat:    teams/build/THH-Lagappen.zip
+// Resultat:    teams/build/THH-Team16.zip
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import * as zlib from "node:zlib";
 
@@ -50,5 +50,5 @@ end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeU
 end.writeUInt32LE(cdir.length, 12); end.writeUInt32LE(offset, 16);
 
 mkdirSync("teams/build", { recursive: true });
-writeFileSync("teams/build/THH-Lagappen.zip", Buffer.concat([...parts, cdir, end]));
-console.log(`Klart: teams/build/THH-Lagappen.zip  (adress ${url})`);
+writeFileSync("teams/build/THH-Team16.zip", Buffer.concat([...parts, cdir, end]));
+console.log(`Klart: teams/build/THH-Team16.zip  (adress ${url})`);

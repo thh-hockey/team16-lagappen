@@ -1,4 +1,4 @@
-/* Lagappen – "arenakväll" enligt THH grafisk manual 2021, samma designgrund som klubbens digitala matchaffisch:
+/* THH Team 16 – "arenakväll" enligt THH grafisk manual 2021, samma designgrund som klubbens digitala matchaffisch:
    röd PMS 185C #E4002B, guld PMS 8384C #A68340, svart och vitt på mörk is. Rubriker Arial Black (Archivo Black som
    webbreserv) i versaler, etiketter Arial Bold med luft i guld, brödtext/underrubriker Garamond (EB Garamond). */
 :root {
@@ -56,9 +56,9 @@ h3 { margin: 2px 0 4px; font: 400 18px/1.1 var(--head); text-transform: uppercas
 }
 .top > * { position: relative; z-index: 1; }
 .top img { width: 44px; height: 44px; object-fit: contain; }
-.brand { display: flex; flex-direction: column; line-height: 1.05; }
-.brand b { font: 400 17px/1 var(--head); text-transform: uppercase; letter-spacing: .02em; }
-.brand span { font: 700 10px/1.6 var(--sans); letter-spacing: .32em; text-transform: uppercase; color: var(--gold); }
+.brand { display: flex; align-items: center; gap: 12px; border: 0; padding: 0; background: none; color: inherit; cursor: pointer; text-align: left; }
+.brand span { display: flex; flex-direction: column; font: 700 10px/1.6 var(--sans); letter-spacing: .32em; text-transform: uppercase; color: var(--gold); }
+.brand b { font: 400 19px/1 var(--head); text-transform: uppercase; letter-spacing: .02em; color: #fff; }
 .top nav { display: flex; gap: 4px; margin-left: 24px; }
 .top nav button {
   border: 0; background: transparent; color: #d6dbe1; padding: 9px 14px 8px; border-radius: 6px; cursor: pointer;
@@ -357,3 +357,65 @@ table.stats .answer.no { color: #ff4d6a; }
 .move-bar p { margin: 0; font: italic 500 14px var(--serif); }
 .has-move-bar { padding-bottom: 170px; }
 @media (prefers-reduced-motion: reduce) { .move-bar { animation: none; } }
+
+/* Startsida – nästa match, födelsedagar, A-laget och status i laget. */
+.home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+.panel {
+  position: relative; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 18px 16px;
+  box-shadow: var(--shadow); min-width: 0;
+}
+.panel h2, .panel h3 { margin: 6px 0 12px; font: 400 18px/1.15 var(--head); text-transform: uppercase; letter-spacing: .01em; }
+.panel .hint { margin: 0; }
+.panel.hero {
+  grid-column: 1 / -1; overflow: hidden; padding: 22px 22px 20px; border-color: color-mix(in srgb, var(--red) 45%, var(--line));
+  background: linear-gradient(115deg, color-mix(in srgb, var(--red) 22%, var(--card)), var(--card) 55%);
+}
+.panel.hero::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--red); }
+.panel.hero h2 { font-size: clamp(22px, 4.4vw, 34px); margin: 8px 0 6px; padding-right: 110px; }
+.hero-when { margin: 0 0 12px; font: italic 500 17px/1.35 var(--serif); color: var(--muted); }
+.hero-when::first-letter { text-transform: uppercase; }
+.hero-count { position: absolute; right: 20px; top: 18px; display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.hero-count b { font: 400 54px/1 var(--head); color: #fff; font-variant-numeric: tabular-nums; }
+.hero-count small { font: 700 10px/1.8 var(--sans); letter-spacing: .24em; text-transform: uppercase; color: var(--gold); }
+.hero-stats { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 4px 0 14px; }
+.hero-stats span { display: flex; flex-direction: column; font: 700 10px/1.6 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+.hero-stats b { font: 400 26px/1.1 var(--head); color: var(--ink); font-variant-numeric: tabular-nums; }
+.hero-stats b.ok { color: #4cc27a; }
+.hero-stats b.no { color: #ff4d6a; }
+.hero-notes { margin: 0 0 14px; font: italic 500 15px/1.4 var(--serif); color: var(--gold-light); }
+.home-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.home-list li { min-width: 0; }
+.home-row {
+  width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--soft); color: inherit; text-align: left; cursor: pointer;
+}
+button.home-row:hover { border-color: var(--gold); }
+.home-row.static { cursor: default; }
+.home-row.today { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, var(--soft)); }
+.home-date { display: flex; flex-direction: column; align-items: center; min-width: 38px; line-height: 1; }
+.home-date b { font: 400 22px/1 var(--head); font-variant-numeric: tabular-nums; }
+.home-date small { font: 700 9px/1.7 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
+.home-what { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.home-what b { font: 700 14px/1.25 var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-what small { font: italic 500 14px/1.3 var(--serif); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-when { font: 700 10px/1.3 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--gold-light); white-space: nowrap; }
+.home-status { margin: 0; display: grid; gap: 10px; }
+.home-status div { border-top: 1px solid var(--line); padding-top: 9px; }
+.home-status dt { font: 700 11px/1.4 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.home-status dt b { font: 400 15px var(--head); margin-right: 4px; letter-spacing: 0; }
+.home-status dd { margin: 2px 0 0; font-size: 14px; line-height: 1.4; }
+.alag { background: linear-gradient(160deg, #000, var(--card) 70%); border-color: color-mix(in srgb, var(--gold) 45%, var(--line)); }
+.alag-home { margin-bottom: 14px; }
+.alag-vs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font: 400 17px/1.2 var(--head); text-transform: uppercase; margin-bottom: 4px; }
+.alag-vs i { font: italic 500 16px var(--serif); text-transform: none; color: var(--gold); }
+.alag-in { display: block; margin-top: 2px; font: 700 10px/1.6 var(--sans); font-style: normal; letter-spacing: .2em; text-transform: uppercase; color: var(--gold-light); }
+.alag-src { margin: 12px 0 0; font: italic 500 13px var(--serif); color: var(--muted); }
+.alag-src a { color: inherit; }
+a.btn { display: inline-block; text-decoration: none; }
+@media (max-width: 700px) {
+  .home-grid { grid-template-columns: 1fr; gap: 12px; }
+  .panel.hero h2 { padding-right: 84px; }
+  .hero-count b { font-size: 42px; }
+  .brand b { font-size: 16px; }
+  .top img { width: 38px; height: 38px; }
+}

@@ -1,7 +1,7 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.19/MicrosoftTeams.schema.json",
   "manifestVersion": "1.19",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "id": "1956c2b4-06e7-48cc-83dc-17420383573d",
   "developer": {
     "name": "THH Team 16",
@@ -10,8 +10,8 @@
     "termsOfUseUrl": "{{APP_URL}}"
   },
   "name": {
-    "short": "THH Lagappen",
-    "full": "THH Team 16 – Lagappen"
+    "short": "THH Team 16",
+    "full": "THH Team 16"
   },
   "description": {
     "short": "Spelare, matcher och kallelser för THH Team 16.",
@@ -21,8 +21,16 @@
     "color": "color.png",
     "outline": "outline.png"
   },
-  "accentColor": "#C8102E",
+  "accentColor": "#000000",
   "staticTabs": [
+    {
+      "entityId": "hem",
+      "name": "Hem",
+      "contentUrl": "{{APP_URL}}#hem",
+      "scopes": [
+        "personal"
+      ]
+    },
     {
       "entityId": "matcher",
       "name": "Matcher",

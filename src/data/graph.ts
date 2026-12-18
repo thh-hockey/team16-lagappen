@@ -76,7 +76,7 @@ const photo = (v: unknown, attachments?: string): string | undefined => {
       if (j.serverUrl && j.serverRelativeUrl) return j.serverUrl + j.serverRelativeUrl;
       if (j.fileName && attachments) return `${attachments}/${j.fileName}`;
     } catch { /* inte JSON */ }
-    console.warn("Lagappen: okänt bildvärde:", v.slice(0, 300));
+    console.warn("Team 16: okänt bildvärde:", v.slice(0, 300));
     return undefined;
   }
   return (v as { Url?: string }).Url;
@@ -235,7 +235,7 @@ export const graphSource: DataSource = {
     const [items, url] = await Promise.all([allItems(lists.players.name), listUrl(lists.players.name).catch(() => undefined)]);
     const players = items.map((i) => toPlayer(i, url));
     const withField = items.filter((i) => i.fields[P.photo] || i.fields[P.photoLink]).length;
-    console.info(`Lagappen: ${items.length} spelare, ${withField} med bildvärde i listan, ${players.filter((p) => p.photoUrl).length} med bildadress.`);
+    console.info(`Team 16: ${items.length} spelare, ${withField} med bildvärde i listan, ${players.filter((p) => p.photoUrl).length} med bildadress.`);
     return players;
   },
   async savePlayer(p) { return { ...p, id: await upsert(lists.players.name, p.id, fromPlayer(p)) }; },
@@ -358,7 +358,7 @@ async function loadImage(url: string): Promise<string | undefined> {
   } catch { /* prova SharePoint REST */ }
   const token = await getTokenSilent([`https://${u.hostname}/AllSites.Read`]);
   const site = config.site?.split(":")[1];
-  if (!token) console.warn("Lagappen: saknar SharePoint-behörighet (AllSites.Read) – behövs för bilder som ligger som bilagor.");
+  if (!token) console.warn("Team 16: saknar SharePoint-behörighet (AllSites.Read) – behövs för bilder som ligger som bilagor.");
   if (!token || !site) return undefined;
   const path = decodeURIComponent(u.pathname).replace(/'/g, "''");
   const res = await fetch(`https://${u.hostname}${site}/_api/web/GetFileByServerRelativePath(decodedurl='${encodeURIComponent(path)}')/$value`, {
@@ -371,7 +371,7 @@ async function loadImage(url: string): Promise<string | undefined> {
 export function resolveImage(url: string): Promise<string | undefined> {
   if (!imageCache.has(url)) {
     imageCache.set(url, loadImage(url).catch(() => undefined).then((img) => {
-      if (!img) console.warn("Lagappen: bilden kunde inte hämtas:", url);
+      if (!img) console.warn("Team 16: bilden kunde inte hämtas:", url);
       return img;
     }));
   }

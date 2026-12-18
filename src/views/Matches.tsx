@@ -9,8 +9,9 @@ import { TeamBuilder } from "./TeamBuilder";
 const KINDS: MatchKind[] = ["Poolspel", "Seriematch", "Träningsmatch", "Cup"];
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { weekday: "short", day: "numeric", month: "short" });
 
-export function Matches({ matches, players, opponents, onSave }: { matches: Match[]; players: Player[]; opponents: Opponent[]; onSave: (m: Match) => Promise<Match> }) {
-  const [selected, setSelected] = useState<Match | null>(null);
+export function Matches({ matches, players, opponents, onSave, openId }: { matches: Match[]; players: Player[]; opponents: Opponent[]; onSave: (m: Match) => Promise<Match>; openId?: string }) {
+  // openId: startsidan kan öppna lagbygget för en match direkt.
+  const [selected, setSelected] = useState<Match | null>(() => matches.find((m) => m.id === openId) ?? null);
   const [editing, setEditing] = useState<Match | null>(null);
   const [today] = useState(() => new Date().toLocaleDateString("sv-SE"));
   const [canSaveKind, setCanSaveKind] = useState(true);
