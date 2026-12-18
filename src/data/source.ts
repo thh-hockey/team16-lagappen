@@ -1,3 +1,4 @@
+import type { ListStatus } from "../listSetup";
 import type { Callup, CupClub, FieldValues, ListColumn, Match, Opponent, OtherCup, Player, Presence } from "../types";
 
 /** Listan finns inte i SharePoint än. */
@@ -9,6 +10,10 @@ export class ListMissingError extends Error {
 /** Allt appen behöver från datakällan. Två implementationer: testdata och SharePoint via Graph. */
 export interface DataSource {
   readonly kind: "mock" | "sharepoint";
+  /** Admin: vilka listor och kolumner som saknas (se listSetup.ts). */
+  setupStatus(): Promise<ListStatus[]>;
+  /** Admin: skapar listan, eller de kolumner som saknas i den. */
+  setupList(name: string): Promise<void>;
   listPlayers(): Promise<Player[]>;
   savePlayer(p: Player): Promise<Player>;
   /** Spelarlistans redigerbara kolumner (från listans kolumndefinitioner). */

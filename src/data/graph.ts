@@ -3,6 +3,7 @@ import { config, lists } from "../config";
 import type { CupClub, CupStatus, FieldValues, ListColumn, Callup, Match, Opponent, OtherCup, Player, Presence } from "../types";
 import { CUP_STATUSES } from "../types";
 import { ListMissingError } from "./source";
+import { columnDefinition, hasColumn, LIST_SPECS, type ListStatus } from "../listSetup";
 import { LOGO_CID, mailLayout } from "../mailLayout";
 import type { DataSource } from "./source";
 
@@ -15,8 +16,8 @@ import type { DataSource } from "./source";
 const GRAPH = "https://graph.microsoft.com/v1.0";
 let siteId: string | null = null;
 
-async function graph<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = await getGraphToken();
+async function graph<T>(path: string, init: RequestInit = {}, extraScopes: string[] = []): Promise<T> {
+  const token = await getGraphToken(extraScopes);
   const res = await fetch(GRAPH + path, {
     ...init,
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Prefer: "HonorNonIndexedQueriesWarningMayFailRandomly", ...init.headers },
@@ -321,6 +322,8 @@ let cupChoiceCache: Promise<{ teamCount: string[]; level: string[] }> | null = n
 
 export const graphSource: DataSource = {
   kind: "sharepoint",
+  setupStatus: () => setupStatus(),
+  setupList: (name) => setupList(name),
   async listPlayers() {
     const [items, url] = await Promise.all([allItems(lists.players.name), listUrl(lists.players.name).catch(() => undefined)]);
     const players = items.map((i) => toPlayer(i, url));
@@ -722,3 +725,61 @@ const presenceColumns = () => (presenceCols ??= (async () => {
 const presenceItems = async () =>
   (await graph<{ value: (Item & { lastModifiedDateTime: string })[] }>(
     `/sites/${await site()}/lists/${encodeURIComponent(lists.presence.name)}/items?expand=fields&$top=200`)).value;
+
+// ---- Admin: skapa listor och kolumner som saknas ----
+/** Att skapa listor och kolumner kräver mer än Sites.ReadWrite.All. Begärs bara här, inte vid vanlig inloggning. */
+const MANAGE = ["Sites.Manage.All"];
+type ListInfo = { id: string; webUrl: string };
+const listInfo = async (name: string) => {
+  try {
+    return await graph<ListInfo>(`/sites/${await site()}/lists/${encodeURIComponent(name)}?$select=id,webUrl`);
+  } catch (e) {
+    if (/Graph 404/.test((e as Error).message)) return null;
+    throw e;
+  }
+};
+const listColumnNames = async (name: string) =>
+  (await graph<{ value: { name: string; displayName: string }[] }>(
+    `/sites/${await site()}/lists/${encodeURIComponent(name)}/columns?$select=name,displayName`)).value;
+const settingsUrl = (l: ListInfo) => `${l.webUrl.replace(/\/Lists\/[^/]+\/?$/, "")}/_layouts/15/listedit.aspx?List=${encodeURIComponent(`{${l.id}}`)}`;
+
+async function setupStatus(): Promise<ListStatus[]> {
+  return Promise.all(LIST_SPECS.map(async (spec) => {
+    const l = await listInfo(spec.name);
+    if (!l) return { name: spec.name, exists: false, missing: spec.columns.map((c) => c.display) };
+    const cols = await listColumnNames(spec.name);
+    return { name: spec.name, exists: true, missing: spec.columns.filter((c) => !hasColumn(cols, c)).map((c) => c.display), settingsUrl: settingsUrl(l) };
+  }));
+}
+
+/** Skapar listan om den saknas (och får skapas), annars de kolumner som saknas. */
+async function setupList(name: string): Promise<void> {
+  const spec = LIST_SPECS.find((s) => s.name === name);
+  if (!spec) throw new Error(`Okänd lista: ${name}`);
+  const explain = (e: unknown) => {
+    const m = (e as Error).message;
+    if (/Graph 403|accessDenied/i.test(m)) return new Error(`Du saknar behörighet att ändra listor på webbplatsen. Du behöver vara ägare av SharePoint-webbplatsen, och appen behöver behörigheten Sites.Manage.All (Entra → Appregistreringar → API-behörigheter). (${m.slice(0, 160)})`);
+    return e as Error;
+  };
+  try {
+    const exists = await listInfo(spec.name);
+    if (!exists) {
+      if (!spec.create) throw new Error(`Listan "${spec.name}" finns inte. Den kommer från Power Appen och skapas inte här.`);
+      await graph(`/sites/${await site()}/lists`, {
+        method: "POST",
+        body: JSON.stringify({ displayName: spec.name, list: { template: "genericList" }, columns: spec.columns.map(columnDefinition) }),
+      }, MANAGE);
+    } else {
+      const cols = await listColumnNames(spec.name);
+      for (const c of spec.columns.filter((c) => !hasColumn(cols, c))) {
+        await graph(`/sites/${await site()}/lists/${encodeURIComponent(spec.name)}/columns`, { method: "POST", body: JSON.stringify(columnDefinition(c)) }, MANAGE);
+      }
+    }
+  } catch (e) {
+    throw explain(e);
+  }
+  // Läs om kolumnerna nästa gång de behövs.
+  cupsColumnList = null;
+  presenceCols = null;
+  matchColumnNames = null;
+}

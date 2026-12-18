@@ -141,6 +141,12 @@ Listan **Cuper** skapas för hand på samma webbplats som spelarlistan. Appen hi
 | Betalat | Ja/Nej |
 | Anteckningar | Flera rader text |
 
+## Admin – skapa listor
+
+Sidan **Admin** syns bara för den som har approllen **Admin** (Entra → Appregistreringar → Approller, tilldelas under Företagsprogram → Användare och grupper). Den visar vilka listor och kolumner appen behöver (Cuper, Närvaro och kolumnerna Lag och Typ i Matcher) och skapar det som saknas med ett klick. Definitionerna finns i `src/listSetup.ts` – nya listor läggs till där.
+
+Att skapa listor kräver behörigheten **Sites.Manage.All** (Microsoft Graph, delegerad) på appregistreringen, och att den inloggade är ägare av SharePoint-webbplatsen. Behörigheten begärs bara när man trycker på knappen på Admin-sidan, inte vid vanlig inloggning. Versionshanteringen i Närvaro kan inte stängas av härifrån – sidan länkar till listans inställningar.
+
 ## Inne nu
 
 Uppe till höger ser ledare och isledare runda profilbilder på vilka ledare som har appen öppen just nu, som i Microsoft 365. Håller man muspekaren över en bild ser man namn och e-post, och klickar man får man hela listan. Föräldrar varken syns eller ser rutan.

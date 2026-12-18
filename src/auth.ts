@@ -45,16 +45,23 @@ export async function getTokenSilent(scopes: string[]): Promise<string | null> {
   }
 }
 
-export async function getGraphToken(): Promise<string> {
+/** `extra`: behörigheter utöver de vanliga, t.ex. Sites.Manage.All för att skapa listor (bara Admin-sidan). */
+export async function getGraphToken(extra: string[] = []): Promise<string> {
   if (!pca) throw new Error("Inloggningen är inte konfigurerad (VITE_CLIENT_ID saknas).");
   const account = pca.getActiveAccount() ?? pca.getAllAccounts()[0];
+  const scopes = [...graphScopes, ...extra];
   try {
     if (account) {
-      const res = await pca.acquireTokenSilent({ scopes: graphScopes, account });
+      const res = await pca.acquireTokenSilent({ scopes, account });
       return res.accessToken;
     }
   } catch (e) {
     if (!(e instanceof InteractionRequiredAuthError)) throw e;
+  }
+  if (extra.length) {
+    const res = await pca.acquireTokenPopup({ scopes, account });
+    pca.setActiveAccount(res.account);
+    return res.accessToken;
   }
   // Flera anrop samtidigt (spelare, matcher, motståndare) ska dela på EN inloggningsruta.
   pendingLogin ??= pca
