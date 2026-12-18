@@ -571,7 +571,9 @@ const shareId = (url: string) => "u!" + btoa(unescape(encodeURIComponent(url))).
 
 async function loadImage(url: string): Promise<string | undefined> {
   const u = new URL(url);
-  if (!u.hostname.endsWith(".sharepoint.com")) return url;
+  // Webbsidan ligger på https – en http-adress blockeras av webbläsaren, så prova https.
+  if (u.protocol === "http:") u.protocol = "https:";
+  if (!u.hostname.endsWith(".sharepoint.com")) return u.href;
   try {
     const item = await graph<{ "@microsoft.graph.downloadUrl"?: string }>(`/shares/${shareId(u.href)}/driveItem`);
     if (item["@microsoft.graph.downloadUrl"]) return item["@microsoft.graph.downloadUrl"];

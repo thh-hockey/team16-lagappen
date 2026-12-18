@@ -219,6 +219,7 @@ meter { accent-color: var(--gold); }
 .match-date b { font: 400 34px/.9 var(--head); font-variant-numeric: tabular-nums; }
 .match-date span { font: 700 11px/1.6 var(--sans); letter-spacing: .24em; text-transform: uppercase; color: var(--gold); }
 .match-logo { width: 46px; height: 46px; object-fit: contain; }
+.match-logo-alt { display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--gold); color: var(--gold-light); font: 400 22px/1 var(--head); text-transform: uppercase; }
 .match-info { flex: 1; min-width: 0; }
 .match-info h3 { margin-top: 6px; }
 .match-info p { margin: 0; font: italic 500 15px/1.35 var(--serif); }
