@@ -91,6 +91,13 @@ med en ledare, kryssar i, skriver sitt namn och signerar; kontraktet kan mejlas 
 som utlämnad – samma flöde och kolumner som Power Appens kontraktsskärm. Texten och versionen finns i `src/contract.ts`;
 höj `CONTRACT_VERSION` när texten ändras inför ny säsong, så behöver alla signera igen.
 
+**Mejl från lagets brevlåda:** kallelser och kontrakt skickas från `thhteam16@thhteam16.onmicrosoft.com`
+(`mailFrom` i `src/config.ts`), inte från ledarens egen adress. Det kräver, en gång:
+1. *Appregistreringar → appen → API-behörigheter → Lägg till → Microsoft Graph → Delegerade → `Mail.Send.Shared`*,
+   och sedan *Bevilja administratörsmedgivande*.
+2. *Exchange administrationscenter → Postlådor → thhteam16 → Delegering → Skicka som*: lägg till ledarna
+   (det kan ta upp till en timme innan det gäller).
+
 **Redigera spelare:** vänd kortet och tryck på *Ändra*. Formuläret byggs av spelarlistans kolumner, så en ny kolumn
 i listan dyker upp där automatiskt. Bara ändrade fält sparas. Bild, beräknade kolumner och uppslag ändras i SharePoint.
 

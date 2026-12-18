@@ -444,10 +444,23 @@ export function resolveImage(url: string): Promise<string | undefined> {
 }
 
 /** Skickar kallelsen som mejl från den inloggade ledarens egen brevlåda. */
+/**
+ * Skickar mejl från lagets brevlåda (config.mailFrom) – kräver "Skicka som" på den och Mail.Send.Shared.
+ * Utan mailFrom skickas det från den inloggade. Svar hamnar i lagets brevlåda.
+ */
 export async function sendMail(to: string[], subject: string, html: string, visible = false) {
   const recipients = to.map((address) => ({ emailAddress: { address } }));
-  await graph(`/me/sendMail`, {
-    method: "POST",
-    body: JSON.stringify({ message: { subject, body: { contentType: "HTML", content: html }, ...(visible ? { toRecipients: recipients } : { bccRecipients: recipients }) } }),
-  });
+  const from = config.mailFrom;
+  try {
+    await graph(from ? `/users/${encodeURIComponent(from)}/sendMail` : `/me/sendMail`, {
+      method: "POST",
+      body: JSON.stringify({ message: { subject, body: { contentType: "HTML", content: html }, ...(visible ? { toRecipients: recipients } : { bccRecipients: recipients }) } }),
+    });
+  } catch (e) {
+    const m = (e as Error).message;
+    if (from && /ErrorSendAsDenied|SendAs|403|AccessDenied|ErrorAccessDenied|ErrorItemNotFound|404/i.test(m)) {
+      throw new Error(`Mejlet kunde inte skickas från ${from}. Du behöver behörigheten "Skicka som" på lagets brevlåda (Exchange admin center), och appen behörigheten Mail.Send.Shared. (${m.slice(0, 160)})`);
+    }
+    throw e;
+  }
 }

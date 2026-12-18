@@ -5,7 +5,7 @@ import { round1 } from "../format";
 import { data } from "../data";
 import { usePerms } from "../roles";
 import { sendMail } from "../data/graph";
-import { useMockData } from "../config";
+import { config, useMockData } from "../config";
 import { HARD_TEAM_SIZE, averageLevel, balanceTeams, parseTeam, splitByLevel, teamLabel } from "../teamBalance";
 import type { Match, Player, TeamLevel } from "../types";
 import { isEvent, POSITION_ORDER, TEAM_LEVELS } from "../types";
@@ -316,7 +316,7 @@ function CallupDialog({ match, players, teams, onClose }: { match: Match; player
         <div className="row end">
           <span className="muted">{status}</span>
           <button className="btn" onClick={() => navigator.clipboard.writeText(body).then(() => setStatus("✓ Kopierat – klistra in i Teams/Laget.se"))}>Kopiera text</button>
-          <button className="btn primary" onClick={send} disabled={!emails.length}>Skicka mejl</button>
+          <button className="btn primary" onClick={send} disabled={!emails.length} title={config.mailFrom ? `Skickas från ${config.mailFrom}` : undefined}>Skicka mejl</button>
         </div>
       </div>
     </div>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { currentUser } from "../auth";
-import { useMockData } from "../config";
+import { config, useMockData } from "../config";
 import { CONTRACT_HTML, CONTRACT_TITLE, CONTRACT_VERSION, contractMail } from "../contract";
 import { data } from "../data";
 import { sendMail } from "../data/graph";
@@ -142,7 +142,7 @@ export function ContractPanel({ player, onChanged }: { player: Player; onChanged
       )}
 
       <section className="contract-mail">
-        <label>Föräldrarnas e-post <small>(hämtas från listan, flera separeras med ;)</small>
+        <label>Föräldrarnas e-post <small>(hämtas från listan, flera separeras med ;){config.mailFrom && ` · skickas från ${config.mailFrom}`}</small>
           <input value={emails} placeholder="foralder@exempel.se; foralder2@exempel.se" onChange={(e) => setEmails(e.target.value)} />
         </label>
         <div className="row">
