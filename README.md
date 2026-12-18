@@ -101,6 +101,17 @@ höj `CONTRACT_VERSION` när texten ändras inför ny säsong, så behöver alla
 **Redigera spelare:** vänd kortet och tryck på *Ändra*. Formuläret byggs av spelarlistans kolumner, så en ny kolumn
 i listan dyker upp där automatiskt. Bara ändrade fält sparas. Bild, beräknade kolumner och uppslag ändras i SharePoint.
 
+## Vår cup
+
+Fliken **Cup** syns bara för ledare och isledare. Föräldrar ser inte andra föreningars kontaktuppgifter eller allergier.
+
+- **Anmälda lag** kommer från listan **THH Cup**. Den fylls av anmälningsformuläret i Forms via flödet "Recordresponses". Här bockar ni av betalningar, ändrar och lägger till föreningar och mejlar alla föreningar eller bara de som inte har betalat. Mejlen skickas som dold kopia från lagets brevlåda. Allergierna samlas i en ruta till köket.
+- **Grupper och Spelschema** läses direkt från Cup-appens datafil (`data.js` i Cup-appens repo). Samma fil styr Cup-appen, så de två apparna visar alltid samma sak. Lagappen ändrar aldrig något i Cup-appen. Ändringar görs där.
+- **Synk med Cup-appen** visar var listan och Cup-appen skiljer sig åt: föreningar som saknas, antal lag, nivå per lag och antal spelare.
+- Grupper och schema går att skriva ut eller spara som PDF.
+
+Adressen till datafilen kan ändras med `VITE_CUP_DATA`.
+
 ## Publicera
 
 Appen ligger på **GitHub Pages**: https://thh-hockey.github.io/team16-lagappen/

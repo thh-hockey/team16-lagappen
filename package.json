@@ -15,6 +15,7 @@
     "@fontsource/archivo-black": "^5.3.1",
     "@fontsource/eb-garamond": "^5.3.1",
     "@microsoft/teams-js": "^2.60.0",
+    "json5": "^2.2.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

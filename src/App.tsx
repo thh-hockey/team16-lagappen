@@ -4,13 +4,14 @@ import { useMockData } from "./config";
 import { data } from "./data";
 import { PermsContext, permsFor, redact, ROLE_LABEL, roleFromClaims, type Role } from "./roles";
 import type { Match, Opponent, Player } from "./types";
+import { Cup } from "./views/Cup";
 import { Home } from "./views/Home";
 import { Matches } from "./views/Matches";
 import { Players } from "./views/Players";
 import { Stats } from "./views/Stats";
 
-type Tab = "hem" | "spelare" | "matcher" | "statistik";
-const TABS: Tab[] = ["hem", "matcher", "spelare", "statistik"];
+type Tab = "hem" | "spelare" | "matcher" | "statistik" | "cup";
+const TABS: Tab[] = ["hem", "matcher", "spelare", "statistik", "cup"];
 
 export default function App() {
   const [tab, setTab] = useState<Tab>(() => {
@@ -67,7 +68,7 @@ export default function App() {
   useEffect(() => { location.hash = tab; }, [tab]);
 
   const shown = useMemo(() => redact(players, perms), [players, perms]);
-  const visibleTab: Tab = tab === "statistik" && !perms.private ? "hem" : tab;
+  const visibleTab: Tab = (tab === "statistik" || tab === "cup") && !perms.private ? "hem" : tab;
   const pickRole = (r: Role) => { localStorage.setItem("thh-roll", r); setRole(r); };
 
   const go = (t: Tab) => { setOpenId(undefined); setTab(t); };
@@ -92,6 +93,7 @@ export default function App() {
           <button className={tab === "matcher" ? "on" : ""} onClick={() => go("matcher")}>Matcher</button>
           <button className={tab === "spelare" ? "on" : ""} onClick={() => go("spelare")}>Spelare</button>
           {perms.private && <button className={tab === "statistik" ? "on" : ""} onClick={() => go("statistik")}>Statistik</button>}
+          {perms.private && <button className={tab === "cup" ? "on" : ""} onClick={() => go("cup")}>Cup</button>}
         </nav>
         {useMockData ? (
           <label className="role-pill" title="Bara med testdata: prova hur appen ser ut för olika roller">
@@ -114,6 +116,7 @@ export default function App() {
           <>
         {visibleTab === "hem" && <Home players={shown} matches={matches} onOpenMatch={(m) => { setOpenId(m.id); setTab("matcher"); }} />}
         {visibleTab === "spelare" && <Players players={shown} onChanged={load} />}
+        {visibleTab === "cup" && <Cup />}
         {visibleTab === "statistik" && <Stats players={shown} matches={matches} />}
         {visibleTab === "matcher" && <Matches key={openId ?? ""} matches={matches} players={shown} opponents={opponents} onSave={saveMatch} openId={openId} />}
           </>

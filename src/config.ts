@@ -12,6 +12,11 @@ export const config = {
    * "Skicka som" på brevlådan och att appen har behörigheten Mail.Send.Shared. Tomt = från den inloggade.
    */
   mailFrom: (import.meta.env.VITE_MAIL_FROM as string | undefined) ?? "thhteam16@thhteam16.onmicrosoft.com",
+  /**
+   * Cup-appens datafil (grupper, spelschema, luncher). Lagappen läser den – ändrar den aldrig –
+   * så att båda apparna alltid visar samma sak.
+   */
+  cupAppData: (import.meta.env.VITE_CUP_DATA as string | undefined) ?? "https://raw.githubusercontent.com/claessoderstrom/thhteam16cup/main/data.js",
 };
 
 export const useMockData = !config.clientId || import.meta.env.VITE_USE_MOCK === "1";
@@ -91,6 +96,23 @@ export const lists = {
       team: "Lag" as string | null,
       /** Matchtyp (Poolspel, Seriematch, Träningsmatch, Cup). Text- eller valkolumn med det här namnet. */
       kind: "Typ" as string | null,
+    },
+  },
+  /** Vår egen cup: en rad per anmäld förening (fylls av anmälningsformuläret via Power Automate). */
+  cup: {
+    name: "THH Cup",
+    fields: {
+      club: "Title",
+      /** Val 1–3. */
+      teamCount: "Antallag",
+      levels: ["Niv_x00e5_Lag1", "Niv_x00e5_Lag2", "Niv_x00e5_Lag3"],
+      players: "Antalspelare",
+      leaders: "Antalledare",
+      allergies: "Eventuellaallergier",
+      contact: "Kontakt",
+      /** Länk ("mailto:adress") – skrivs så av anmälningsflödet. */
+      email: "Mail",
+      paid: "Betalat",
     },
   },
   opponents: {

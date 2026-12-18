@@ -1,4 +1,4 @@
-import type { Callup, FieldValues, ListColumn, Match, Opponent, Player, Position } from "../types";
+import type { Callup, CupClub, FieldValues, ListColumn, Match, Opponent, Player, Position } from "../types";
 import type { DataSource } from "./source";
 import { CONTRACT_VERSION } from "../contract";
 
@@ -122,6 +122,26 @@ const applyFields = (p: Player, f: FieldValues): Player => {
   };
 };
 
+// Vår cup – föreningarna som i Cup-appen; kontakter, allergier och betalningar är påhittade.
+// Knivsta har avsiktligt fel antal spelare så att synk-kontrollen syns i testläget.
+const LM = "Lätt/Medel", SV = "Svår";
+const CUP: [string, string[], number, boolean, string?][] = [
+  ["THH", [LM, LM, SV], 20, true],
+  ["Väsby Hockey", [LM, LM], 15, true, "Nötter"],
+  ["Vallentuna Hockey", [LM, LM], 16, false],
+  ["FOC Farsta", [LM], 9, true],
+  ["Djurgårdens IF", [LM], 9, false, "Laktos (1 spelare)"],
+  ["Haninge Anchors", [LM, SV], 14, true],
+  ["Viggbyholm", [LM, SV], 14, true, "Gluten"],
+  ["Järna SK", [SV, LM, LM], 22, false],
+  ["Knivsta Spartans", [LM], 12, true],
+];
+let cupClubs: CupClub[] = CUP.map(([name, levels, players, paid, allergies], i) => ({
+  id: `c${i + 1}`, name, teamCount: levels.length, levels, paid, allergies,
+  players: String(players), leaders: String(2 + (i % 2)),
+  contact: `Kontakt ${i + 1}`, email: `cup.${i + 1}@example.com`,
+}));
+
 export const mockSource: DataSource = {
   kind: "mock",
   listPlayers: () => delay(players),
@@ -157,6 +177,16 @@ export const mockSource: DataSource = {
     return delay(saved);
   },
   listOpponents: () => delay(opponents),
+  listCupClubs: () => delay(cupClubs),
+  cupChoices: () => delay({ teamCount: ["1", "2", "3"], level: ["Lätt/Medel", "Svår"] }),
+  async saveCupClub(id, changes) {
+    const i = cupClubs.findIndex((c) => c.id === id);
+    if (i >= 0) { cupClubs[i] = { ...cupClubs[i], ...changes }; return delay(id); }
+    const c: CupClub = { id: `c${Date.now()}`, name: "", teamCount: 1, levels: [], paid: false, ...changes };
+    cupClubs.push(c);
+    return delay(c.id);
+  },
+  async deleteCupClub(id) { cupClubs = cupClubs.filter((c) => c.id !== id); await delay(null); },
   matchColumns: () => delay({ team: true, kind: true }),
   listAllCallups: () => delay(callups),
   listCallups: (matchId) => delay(callups.filter((c) => c.matchId === matchId)),
