@@ -599,7 +599,13 @@ export function resolveImage(url: string): Promise<string | undefined> {
 export async function sendMail(to: string[], subject: string, html: string, visible = false) {
   const recipients = to.map((address) => ({ emailAddress: { address } }));
   const from = config.mailFrom;
-  const message = { subject, body: { contentType: "HTML", content: html }, ...(visible ? { toRecipients: recipients } : { bccRecipients: recipients }) };
+  const logo = await mailLogo();
+  const message = {
+    subject,
+    body: { contentType: "HTML", content: branded(html, !!logo) },
+    ...(visible ? { toRecipients: recipients } : { bccRecipients: recipients }),
+    ...(logo ? { attachments: [logo] } : {}),
+  };
   const send = (saveToSentItems: boolean) => graph(from ? `/users/${encodeURIComponent(from)}/sendMail` : `/me/sendMail`, {
     method: "POST",
     body: JSON.stringify({ message, saveToSentItems }),
@@ -627,6 +633,33 @@ export async function sendMail(to: string[], subject: string, html: string, visi
     throw new Error(m);
   }
 }
+
+/** Klubbmärket som inbäddad bild (cid) – visas direkt i Gmail, Yahoo och Outlook utan "visa bilder". */
+let mailLogoCache: Promise<Record<string, unknown> | null> | null = null;
+const mailLogo = () => (mailLogoCache ??= (async () => {
+  const res = await fetch(`${import.meta.env.BASE_URL}mail-logo.png`);
+  if (!res.ok) return null;
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return {
+    "@odata.type": "#microsoft.graph.fileAttachment",
+    name: "thh-team-16.png", contentType: "image/png", contentBytes: btoa(bin), isInline: true, contentId: "thh-logo",
+  };
+})().catch(() => null));
+
+/** Svart sidhuvud med klubbmärket och guldkant, som i appen. */
+const branded = (html: string, logo: boolean) => `
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;max-width:680px">
+  <tr><td style="background:#000;border-bottom:3px solid #a68340;padding:12px 16px">
+    <table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr>
+      ${logo ? `<td style="padding-right:12px"><img src="cid:thh-logo" width="53" height="48" alt="THH" style="display:block;border:0"></td>` : ""}
+      <td style="font-family:Arial,sans-serif;color:#a68340;font-size:11px;letter-spacing:3px;font-weight:bold">THH<br>
+        <span style="color:#fff;font-size:20px;letter-spacing:1px">TEAM 16</span></td>
+    </tr></table>
+  </td></tr>
+  <tr><td style="padding:16px 4px">${html}</td></tr>
+</table>`;
 
 /** Förklarar varför Exchange inte hittar något när mejlet ska skickas från lagets brevlåda. */
 async function diagnoseSender(from: string): Promise<string> {
