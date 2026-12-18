@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { data } from "../data";
-import type { Callup, Match, Player } from "../types";
+import type { Callup, Match, OtherCup, Player } from "../types";
+import { cupReminders } from "../otherCups";
 import { isEvent } from "../types";
 import { usePerms } from "../roles";
 import { contractSigned } from "../contract";
@@ -20,11 +21,14 @@ const weekday = (d: Date) => d.toLocaleDateString("sv-SE", { weekday: "long" });
 const time = (iso: string) => iso.slice(11, 16);
 const seasonStart = (d: Date) => new Date(d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1, 7, 1);
 
-export function Home({ players, matches, onOpenMatch }: { players: Player[]; matches: Match[]; onOpenMatch: (m: Match) => void }) {
+export function Home({ players, matches, onOpenMatch, onOpenCups }: {
+  players: Player[]; matches: Match[]; onOpenMatch: (m: Match) => void; onOpenCups: () => void;
+}) {
   const perms = usePerms();
   const [today] = useState(() => midnight(new Date()));
   const [aLag, setALag] = useState<ALag | null>(null);
   const [allCallups, setAllCallups] = useState<Callup[] | null>(null);
+  const [cups, setCups] = useState<OtherCup[]>([]);
 
   useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}a-lag.json`, { cache: "no-cache" })
@@ -32,6 +36,11 @@ export function Home({ players, matches, onOpenMatch }: { players: Player[]; mat
       .then(setALag, () => setALag(null));
     data.listAllCallups().then(setAllCallups, () => setAllCallups([]));
   }, []);
+  // Andra cuper visas bara för ledare. Finns inte listan än syns ingen ruta.
+  useEffect(() => {
+    if (perms.private) data.listCups().then(setCups, () => setCups([]));
+  }, [perms.private]);
+  const reminders = useMemo(() => cupReminders(cups).slice(0, 5), [cups]);
 
   const active = useMemo(() => players.filter((p) => p.active), [players]);
   const upcoming = useMemo(
@@ -116,6 +125,28 @@ export function Home({ players, matches, onOpenMatch }: { players: Player[]; mat
         </article>
 
         <ALagPanel aLag={aLag} today={today} />
+
+        {perms.private && reminders.length > 0 && (
+          <article className="panel">
+            <div className="eyebrow">Andra cuper</div>
+            <h3>Att göra</h3>
+            <ul className="home-list">
+              {reminders.map(({ cup, text, urgent }) => {
+                const day = cup.status === "Intresse" ? cup.deadline : cup.start;
+                const d = day ? new Date(`${day}T12:00`) : undefined;
+                return (
+                  <li key={cup.id}>
+                    <button className={`home-row${urgent ? " today" : ""}`} onClick={onOpenCups}>
+                      <span className="home-date"><b>{d ? d.getDate() : "?"}</b><small>{d?.toLocaleDateString("sv-SE", { month: "short" })}</small></span>
+                      <span className="home-what"><b>{cup.name}</b><small>{cup.status}{cup.place && ` · ${cup.place}`}</small></span>
+                      <span className="home-when">{text}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </article>
+        )}
 
         {perms.private && (unsigned.length > 0 || noJersey.length > 0 || fewest.length > 0) && (
           <article className="panel">

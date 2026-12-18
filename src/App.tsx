@@ -3,8 +3,9 @@ import { getGraphToken, initAuth, needsLogin, tokenRoles } from "./auth";
 import { useMockData } from "./config";
 import { data } from "./data";
 import { PermsContext, permsFor, redact, ROLE_LABEL, roleFromClaims, type Role } from "./roles";
-import type { Match, Opponent, Player } from "./types";
-import { Cup } from "./views/Cup";
+import type { Match, Opponent, OtherCup, Player } from "./types";
+import { cupMatch } from "./otherCups";
+import { Cup, type CupView } from "./views/Cup";
 import { Home } from "./views/Home";
 import { Matches } from "./views/Matches";
 import { Players } from "./views/Players";
@@ -19,6 +20,7 @@ export default function App() {
     return TABS.includes(h) ? h : "hem";
   });
   const [openId, setOpenId] = useState<string>();
+  const [cupView, setCupView] = useState<CupView>("var");
   // Rollen kommer från approllerna i inloggningen. Med testdata kan man välja roll för att prova.
   const [role, setRole] = useState<Role>(() => (useMockData ? (localStorage.getItem("thh-roll") as Role | null) ?? "isledare" : "foralder"));
   const perms = useMemo(() => permsFor(role), [role]);
@@ -80,6 +82,13 @@ export default function App() {
     return saved;
   };
 
+  /** Uttagningen till en annan cup: öppna cupens match (typ Cup), eller skapa den. */
+  const takeOutCup = async (c: OtherCup) => {
+    const m = cupMatch(c, matches) ?? await saveMatch({ id: `new-${c.id}`, title: c.name.trim(), kind: "Cup", date: new Date(`${c.start}T09:00`).toISOString(), venue: c.place });
+    setOpenId(m.id);
+    setTab("matcher");
+  };
+
   return (
     <PermsContext.Provider value={perms}>
     <div className={`shell${inTeams ? " in-teams" : ""}`}>
@@ -114,9 +123,9 @@ export default function App() {
           </div>
         ) : (
           <>
-        {visibleTab === "hem" && <Home players={shown} matches={matches} onOpenMatch={(m) => { setOpenId(m.id); setTab("matcher"); }} />}
+        {visibleTab === "hem" && <Home players={shown} matches={matches} onOpenMatch={(m) => { setOpenId(m.id); setTab("matcher"); }} onOpenCups={() => { setCupView("andra"); go("cup"); }} />}
         {visibleTab === "spelare" && <Players players={shown} onChanged={load} />}
-        {visibleTab === "cup" && <Cup />}
+        {visibleTab === "cup" && <Cup view={cupView} onView={setCupView} matches={matches} onTakeOut={takeOutCup} />}
         {visibleTab === "statistik" && <Stats players={shown} matches={matches} />}
         {visibleTab === "matcher" && <Matches key={openId ?? ""} matches={matches} players={shown} opponents={opponents} onSave={saveMatch} openId={openId} />}
           </>

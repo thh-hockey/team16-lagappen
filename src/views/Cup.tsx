@@ -4,7 +4,8 @@ import { config, useMockData } from "../config";
 import { cupAppClub, cupAppTeams, isHardLevel, loadCupApp, syncIssues, teamLabel, type CupAppData, type CupAppEvent } from "../cupApp";
 import { data } from "../data";
 import { sendMail } from "../data/graph";
-import type { CupClub } from "../types";
+import type { CupClub, Match, OtherCup } from "../types";
+import { OtherCups } from "./OtherCups";
 
 type Sub = "anmalda" | "grupper" | "schema";
 const CUP_NAME = "THH Team 16 Cup";
@@ -15,7 +16,24 @@ const n = (s?: string) => { const x = parseInt(s ?? "", 10); return Number.isFin
  * (anmälningsformuläret). Grupper och spelschema läses från Cup-appen så att båda apparna visar samma sak –
  * de ändras i Cup-appen, aldrig härifrån.
  */
-export function Cup() {
+export type CupView = "var" | "andra";
+
+/** Fliken Cup: vår egen cup och andra cuper som laget åker på. */
+export function Cup({ view, onView, matches, onTakeOut }: {
+  view: CupView; onView: (v: CupView) => void; matches: Match[]; onTakeOut: (c: OtherCup) => Promise<void>;
+}) {
+  return (
+    <>
+      <div className="seg" role="tablist">
+        <button role="tab" aria-selected={view === "var"} className={view === "var" ? "on" : ""} onClick={() => onView("var")}>{CUP_NAME}</button>
+        <button role="tab" aria-selected={view === "andra"} className={view === "andra" ? "on" : ""} onClick={() => onView("andra")}>Andra cuper</button>
+      </div>
+      {view === "var" ? <OurCup /> : <section className="cup"><OtherCups matches={matches} onTakeOut={onTakeOut} /></section>}
+    </>
+  );
+}
+
+function OurCup() {
   const [sub, setSub] = useState<Sub>("anmalda");
   const [clubs, setClubs] = useState<CupClub[] | null>(null);
   const [cupApp, setCupApp] = useState<CupAppData | null>(null);
