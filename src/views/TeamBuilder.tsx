@@ -302,7 +302,7 @@ function CallupDialog({ match, players, teams, onClose }: { match: Match; player
     if (useMockData) { window.location.href = `mailto:?bcc=${emails.join(",")}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`; return; }
     setStatus("Skickar…");
     try {
-      await sendMail(emails, subject, `<pre style="font:15px/1.5 system-ui">${body.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!)}</pre>`);
+      await sendMail(emails, subject, `<div style="white-space:pre-wrap;font:15px/1.6 Arial,sans-serif;color:#333;padding-bottom:12px">${body.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!)}</div>`, false, "Kallelse");
       setStatus(`✓ Skickat till ${emails.length} adresser`);
     } catch (e) { setStatus("Kunde inte skicka: " + (e as Error).message); }
   };

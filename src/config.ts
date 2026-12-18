@@ -11,7 +11,7 @@ export const config = {
    * Lagets brevlåda som kallelser och kontrakt skickas från (inte ledarens egen). Kräver att ledarna har
    * "Skicka som" på brevlådan och att appen har behörigheten Mail.Send.Shared. Tomt = från den inloggade.
    */
-  mailFrom: (import.meta.env.VITE_MAIL_FROM as string | undefined) ?? "thhteam16@thhteam16.onmicrosoft.com",
+  mailFrom: (import.meta.env.VITE_MAIL_FROM as string | undefined) ?? "lagkontrakt@thhteam16.onmicrosoft.com",
   /**
    * Cup-appens datafil (grupper, spelschema, luncher). Lagappen läser den – ändrar den aldrig –
    * så att båda apparna alltid visar samma sak.

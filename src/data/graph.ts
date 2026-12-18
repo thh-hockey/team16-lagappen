@@ -3,6 +3,7 @@ import { config, lists } from "../config";
 import type { CupClub, CupStatus, FieldValues, ListColumn, Callup, Match, Opponent, OtherCup, Player, Presence } from "../types";
 import { CUP_STATUSES } from "../types";
 import { ListMissingError } from "./source";
+import { LOGO_CID, mailLayout } from "../mailLayout";
 import type { DataSource } from "./source";
 
 // SharePoint-listorna via Microsoft Graph:
@@ -596,10 +597,21 @@ export function resolveImage(url: string): Promise<string | undefined> {
  * Skickar mejl från lagets brevlåda (config.mailFrom) – kräver "Skicka som" på den och Mail.Send.Shared.
  * Utan mailFrom skickas det från den inloggade. Svar hamnar i lagets brevlåda.
  */
-export async function sendMail(to: string[], subject: string, html: string, visible = false) {
+/**
+ * Mejl som inte redan är byggda med mejlmallen (mailLayout) läggs in i den – med `kicker` som liten text i
+ * sidhuvudet (t.ex. "Kallelse").
+ */
+export async function sendMail(to: string[], subject: string, html: string, visible = false, kicker = "") {
   const recipients = to.map((address) => ({ emailAddress: { address } }));
   const from = config.mailFrom;
-  const message = { subject, body: { contentType: "HTML", content: html }, ...(visible ? { toRecipients: recipients } : { bccRecipients: recipients }) };
+  const content = html.includes("data-thh-mail") ? html : mailLayout({ kicker, blocks: [{ html }] });
+  const logo = content.includes(`cid:${LOGO_CID}`) ? await mailLogo() : null;
+  const message = {
+    subject,
+    body: { contentType: "HTML", content },
+    ...(visible ? { toRecipients: recipients } : { bccRecipients: recipients }),
+    ...(logo ? { attachments: [logo] } : {}),
+  };
   const send = (saveToSentItems: boolean) => graph(from ? `/users/${encodeURIComponent(from)}/sendMail` : `/me/sendMail`, {
     method: "POST",
     body: JSON.stringify({ message, saveToSentItems }),
@@ -627,6 +639,20 @@ export async function sendMail(to: string[], subject: string, html: string, visi
     throw new Error(m);
   }
 }
+
+/** Klubbmärket som inbäddad bild (cid) – visas direkt i Gmail, Yahoo och Outlook utan "visa bilder". */
+let mailLogoCache: Promise<Record<string, unknown> | null> | null = null;
+const mailLogo = () => (mailLogoCache ??= (async () => {
+  const res = await fetch(`${import.meta.env.BASE_URL}mail-logo.png`);
+  if (!res.ok) return null;
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return {
+    "@odata.type": "#microsoft.graph.fileAttachment",
+    name: "thh-team-16.png", contentType: "image/png", contentBytes: btoa(bin), isInline: true, contentId: LOGO_CID,
+  };
+})().catch(() => null));
 
 /** Förklarar varför Exchange inte hittar något när mejlet ska skickas från lagets brevlåda. */
 async function diagnoseSender(from: string): Promise<string> {
