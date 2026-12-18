@@ -1,10 +1,10 @@
+import { round1 } from "../format";
 import { useState } from "react";
 import type { Player } from "../types";
 import { POSITION_LABEL } from "../types";
 import { SpImage } from "./SpImage";
 
 const initials = (p: Player) => (p.firstName[0] ?? "") + (p.lastName[0] ?? "");
-const round1 = (n?: number) => (n == null ? "–" : String(Math.round(n * 10) / 10).replace(".", ","));
 const fmtDate = (d?: string) => (d ? new Date(`${d}T12:00`).toLocaleDateString("sv-SE", { day: "numeric", month: "short", year: "numeric" }) : "–");
 /** "4 apr" – året är detsamma för hela laget. */
 const dayMonth = (d?: string) => (d ? new Date(`${d}T12:00`).toLocaleDateString("sv-SE", { day: "numeric", month: "short" }).replace(".", "") : "–");
@@ -21,6 +21,10 @@ export function PlayerCard({ player, onClick, compact }: { player: Player; onCli
         <Top player={player} />
         <Photo player={player} />
         <Name player={player} />
+        <span className="idol-lvl" title="Snittnivå (skridskor, teknik, skott, spelförståelse)">
+          <b>{round1(player.level)}</b>
+          <small>Nivå</small>
+        </span>
       </button>
     );
   }

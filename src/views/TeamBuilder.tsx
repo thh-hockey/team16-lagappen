@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PlayerCard } from "../components/PlayerCard";
+import { round1 } from "../format";
 import { data } from "../data";
 import { sendMail } from "../data/graph";
 import { useMockData } from "../config";
-import { HARD_TEAM_SIZE, balanceTeams, parseTeam, splitByLevel, strength, teamLabel } from "../teamBalance";
+import { HARD_TEAM_SIZE, averageLevel, balanceTeams, parseTeam, splitByLevel, teamLabel } from "../teamBalance";
 import type { Match, Player, TeamLevel } from "../types";
 import { isEvent, POSITION_ORDER, TEAM_LEVELS } from "../types";
 
@@ -30,6 +31,22 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
   const [canSaveTeams, setCanSaveTeams] = useState(true);
 
   useEffect(() => { data.matchColumns().then((c) => setCanSaveTeams(c.team)); }, []);
+
+  // Dra och släpp: spelaren som dras hålls här, inte som text. Släpps text som webbläsaren inte tar hand om
+  // tolkar Safari (iPhone) den som en adress och lämnar appen – därför stoppas standardbeteendet överallt.
+  const dragged = useRef<string | null>(null);
+  useEffect(() => {
+    const stop = (e: DragEvent) => { if (dragged.current) e.preventDefault(); };
+    const end = () => { dragged.current = null; };
+    window.addEventListener("dragover", stop);
+    window.addEventListener("drop", stop);
+    window.addEventListener("dragend", end);
+    return () => {
+      window.removeEventListener("dragover", stop);
+      window.removeEventListener("drop", stop);
+      window.removeEventListener("dragend", end);
+    };
+  }, []);
 
   useEffect(() => {
     data.listCallups(match.id).then((cs) => {
@@ -128,8 +145,14 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
             <div
               key={col}
               className={`lane${team ? ` team ${levelClass(team.level)}` : ""}${col === OUT ? " out" : ""}${picked ? " target" : ""}`}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => move(e.dataTransfer.getData("text/plain"), col)}
+              onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; }}
+              onDrop={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const id = dragged.current;
+                dragged.current = null;
+                if (id) move(id, col);
+              }}
               onClick={() => picked && move(picked, col)}
             >
               <header>
@@ -157,14 +180,24 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
                   </div>
                 )}
                 <span>{ps.length} st{team && POSITION_ORDER.filter((pos) => ps.some((p) => p.position === pos)).map((pos) => ` · ${pos} ${ps.filter((p) => p.position === pos).length}`).join("")}</span>
-                {team && ps.length > 0 && <meter min={0} max={5} value={strength(ps) / ps.length} title="Snittnivå" />}
+                {team && ps.length > 0 && (
+                  <div className="lane-avg" title="Lagets snittnivå (spelarnas snitt av skridskor, teknik, skott och spelförståelse)">
+                    <small>Snitt</small>
+                    <b>{round1(averageLevel(ps))}</b>
+                    <meter min={0} max={5} value={averageLevel(ps) ?? 0} />
+                  </div>
+                )}
               </header>
               <div className="lane-cards">
                 {ps.map((p) => (
                   <div
                     key={p.id}
                     draggable
-                    onDragStart={(e) => e.dataTransfer.setData("text/plain", p.id)}
+                    onDragStart={(e) => {
+                      dragged.current = p.id;
+                      e.dataTransfer.effectAllowed = "move";
+                      e.dataTransfer.setData("application/x-thh-spelare", p.id);
+                    }}
                     onClick={(e) => { e.stopPropagation(); setPicked(picked === p.id ? null : p.id); }}
                     className={picked === p.id ? "picked" : ""}
                   >
