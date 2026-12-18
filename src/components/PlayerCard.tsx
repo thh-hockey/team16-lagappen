@@ -1,6 +1,7 @@
 import { round1 } from "../format";
 import { useState } from "react";
 import { usePerms } from "../roles";
+import { CONTRACT_VERSION, contractSigned } from "../contract";
 import type { Player } from "../types";
 import { POSITION_LABEL } from "../types";
 import { SpImage } from "./SpImage";
@@ -13,7 +14,7 @@ const today = () => new Date().toLocaleDateString("sv-SE");
 const isBirthday = (d?: string) => !!d && d.slice(5) === today().slice(5);
 
 /** Idolkort – ett samlarkort per spelare. Stora kortet vänds vid klick och visar mer på baksidan. */
-export function PlayerCard({ player, onClick, compact, onEdit }: { player: Player; onClick?: () => void; compact?: boolean; onEdit?: () => void }) {
+export function PlayerCard({ player, onClick, compact, onEdit }: { player: Player; onClick?: () => void; compact?: boolean; onEdit?: (tab: "uppgifter" | "kontrakt") => void }) {
   const [flipped, setFlipped] = useState(false);
   const perms = usePerms();
 
@@ -112,9 +113,10 @@ const LEVELS: [keyof NonNullable<Player["levels"]>, string][] = [
   ["gameSense", "Spelförståelse"],
 ];
 
-function Back({ player, onEdit }: { player: Player; onEdit?: () => void }) {
+function Back({ player, onEdit }: { player: Player; onEdit?: (tab: "uppgifter" | "kontrakt") => void }) {
   const perms = usePerms();
   const c = player.contract ?? {};
+  const ok = contractSigned(player);
   const levels = player.levels ?? {};
   const max = Math.max(5, ...LEVELS.map(([k]) => levels[k] ?? 0));
   return (
@@ -126,7 +128,7 @@ function Back({ player, onEdit }: { player: Player; onEdit?: () => void }) {
           <span>{POSITION_LABEL[player.position]}{player.line ? ` · ${player.line}` : ""}</span>
         </div>
         {perms.edit && onEdit && (
-          <button type="button" className="back-edit" onClick={(e) => { e.stopPropagation(); onEdit(); }}>Ändra</button>
+          <button type="button" className="back-edit" onClick={(e) => { e.stopPropagation(); onEdit("uppgifter"); }}>Ändra</button>
         )}
       </header>
 
@@ -144,14 +146,18 @@ function Back({ player, onEdit }: { player: Player; onEdit?: () => void }) {
 
         {perms.private && <section>
           <h4>Kontrakt</h4>
-          <p className={`status ${c.signed ? "ok" : "no"}`}>
-            {c.signed ? "✓ Signerat" : "✗ Ej signerat"}
-            {c.signed && c.signedDate && ` ${fmtDate(c.signedDate)}`}
-            {c.version && <small> · v{c.version.replace(/^v/i, "")}</small>}
+          <p className={`status ${ok ? "ok" : "no"}`}>
+            {ok ? "✓ Signerat" : c.signed ? `✗ Gammal version (${c.version ?? "?"})` : "✗ Ej signerat"}
+            {ok && c.signedDate && ` ${fmtDate(c.signedDate)}`}
           </p>
-          {c.signedBy && <p>Av: {c.signedBy}</p>}
-          {c.reviewedWith && <p>Genomgånget med: {c.reviewedWith}</p>}
-          {!c.signed && c.sentDate && <p>Skickat {fmtDate(c.sentDate)}{c.sentTo ? ` till ${c.sentTo}` : ""}</p>}
+          {ok && c.signedBy && <p>Av: {c.signedBy}</p>}
+          {ok && c.reviewedWith && <p>Genomgånget med: {c.reviewedWith}</p>}
+          {!ok && c.sentDate && <p>Skickat {fmtDate(c.sentDate)}{c.sentTo ? ` till ${c.sentTo}` : ""}</p>}
+          {perms.edit && onEdit && (
+            <button type="button" className="back-contract" onClick={(e) => { e.stopPropagation(); onEdit("kontrakt"); }}>
+              {ok ? "Visa kontraktet" : `Signera kontrakt ${CONTRACT_VERSION}`} →
+            </button>
+          )}
         </section>}
 
         <section className="facts">

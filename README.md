@@ -86,6 +86,11 @@ Rollen läses vid inloggning – den som fått en ny roll behöver logga ut och 
 direkt i SharePoint. Vill ni att de verkligen ska vara oåtkomliga för föräldrar behöver nivåerna flyttas till en
 egen lista som bara isledarna har behörighet till.
 
+**Lagkontrakt:** fliken *Kontrakt & tröja* i redigeringen (eller länken på kortets baksida). Spelaren läser kontraktet
+med en ledare, kryssar i, skriver sitt namn och signerar; kontraktet kan mejlas till föräldrarna och tröjan markeras
+som utlämnad – samma flöde och kolumner som Power Appens kontraktsskärm. Texten och versionen finns i `src/contract.ts`;
+höj `CONTRACT_VERSION` när texten ändras inför ny säsong, så behöver alla signera igen.
+
 **Redigera spelare:** vänd kortet och tryck på *Ändra*. Formuläret byggs av spelarlistans kolumner, så en ny kolumn
 i listan dyker upp där automatiskt. Bara ändrade fält sparas. Bild, beräknade kolumner och uppslag ändras i SharePoint.
 

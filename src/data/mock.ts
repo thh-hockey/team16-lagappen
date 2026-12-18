@@ -1,5 +1,6 @@
 import type { Callup, FieldValues, ListColumn, Match, Opponent, Player, Position } from "../types";
 import type { DataSource } from "./source";
+import { CONTRACT_VERSION } from "../contract";
 
 // Påhittade testspelare – inga riktiga barn.
 const NAMES: [string, string, Position, number][] = [
@@ -30,7 +31,7 @@ const players: Player[] = NAMES.map(([firstName, lastName, position, level], i) 
   levels: { skating: ((level + i) % 5) + 1, technique: level, shooting: ((level + 2 * i) % 5) + 1, gameSense: Math.max(1, level - 1) },
   contract: i % 4 === 3
     ? { signed: false, sentDate: "2026-09-02", sentTo: `${firstName.toLowerCase()}.forälder@example.com` }
-    : { signed: true, signedDate: "2026-09-05", signedBy: `Förälder till ${firstName}`, version: "2", reviewedWith: "Tränare" },
+    : { signed: true, signedDate: "2026-09-05", signedBy: `Förälder till ${firstName}`, version: CONTRACT_VERSION, reviewedWith: "Tränare" },
   jerseyHandedOut: i % 5 !== 0,
 }));
 
@@ -80,7 +81,11 @@ const COLUMNS: ListColumn[] = [
   { name: "Foralder2Epost", label: "Förälder 2 e-post", type: "text", group: "kontakt" },
   { name: "KontraktSignerat", label: "Kontrakt signerat", type: "boolean", group: "kontrakt" },
   { name: "KontraktSigneratDatum", label: "Kontrakt signerat datum", type: "date", group: "kontrakt" },
-  { name: "KontraktSigneratAv", label: "Kontrakt signerat av", type: "text", group: "kontrakt" },
+  { name: "KontraktSigneratAv", label: "Signerat av", type: "text", group: "kontrakt" },
+  { name: "KontraktVersion", label: "Kontraktsversion", type: "text", group: "kontrakt" },
+  { name: "KontraktGenomgangetMed", label: "Genomgånget med", type: "text", group: "kontrakt" },
+  { name: "ForalderEpost", label: "Kontrakt skickat till", type: "text", group: "kontrakt" },
+  { name: "KontraktSkickatForalder", label: "Skickat till förälder", type: "date", group: "kontrakt" },
   { name: "Niv_x00e5_skridskor", label: "Nivå skridskor", type: "choice", choices: LVL, group: "nivaer" },
   { name: "Niv_x00e5_teknik", label: "Nivå teknik", type: "choice", choices: LVL, group: "nivaer" },
   { name: "Niv_x00e5_skott", label: "Nivå skott", type: "choice", choices: LVL, group: "nivaer" },
@@ -94,6 +99,8 @@ const toFields = (p: Player): FieldValues => ({
   F_x00f6_delsedag: p.birthday ?? null, Line: p.line ?? null, TrojaUtlamnad: p.jerseyHandedOut ?? null, Slutat: !p.active,
   Foralder1Epost: p.guardianEmails[0] ?? null, Foralder2Epost: p.guardianEmails[1] ?? null,
   KontraktSignerat: p.contract?.signed ?? null, KontraktSigneratDatum: p.contract?.signedDate ?? null, KontraktSigneratAv: p.contract?.signedBy ?? null,
+  KontraktVersion: p.contract?.version ?? null, KontraktGenomgangetMed: p.contract?.reviewedWith ?? null,
+  ForalderEpost: p.contract?.sentTo ?? null, KontraktSkickatForalder: p.contract?.sentDate ?? null,
   Niv_x00e5_skridskor: s(p.levels?.skating), Niv_x00e5_teknik: s(p.levels?.technique), Niv_x00e5_skott: s(p.levels?.shooting),
   Niv_x00e5_speluppfattning: s(p.levels?.gameSense), Antalkallelser: s(p.callupCount), Antalmatcher: s(p.gameCount),
 });
@@ -107,7 +114,9 @@ const applyFields = (p: Player, f: FieldValues): Player => {
     ...p, firstName, lastName: rest.join(" "), number: n(v.Nummer), position: v.position === "Målvakt" ? "MV" : p.position === "MV" ? "U" : p.position,
     birthday: (v.F_x00f6_delsedag as string) || undefined, line: (v.Line as string) || undefined, jerseyHandedOut: v.TrojaUtlamnad as boolean,
     active: !v.Slutat, guardianEmails: [v.Foralder1Epost, v.Foralder2Epost].filter(Boolean).map(String),
-    contract: { ...p.contract, signed: v.KontraktSignerat as boolean, signedDate: (v.KontraktSigneratDatum as string) || undefined, signedBy: (v.KontraktSigneratAv as string) || undefined },
+    contract: { ...p.contract, signed: v.KontraktSignerat as boolean, signedDate: (v.KontraktSigneratDatum as string) || undefined, signedBy: (v.KontraktSigneratAv as string) || undefined,
+      version: (v.KontraktVersion as string) || undefined, reviewedWith: (v.KontraktGenomgangetMed as string) || undefined,
+      sentTo: (v.ForalderEpost as string) || undefined, sentDate: (v.KontraktSkickatForalder as string) || undefined },
     levels, level: ls.length ? ls.reduce((a, b) => a + b, 0) / ls.length : undefined,
     callupCount: n(v.Antalkallelser), gameCount: n(v.Antalmatcher),
   };
@@ -132,6 +141,13 @@ export const mockSource: DataSource = {
     const p = applyFields({ id: `p${players.length + 1}`, firstName: "", lastName: "", position: "U", guardianEmails: [], active: true }, fields);
     players.push(p);
     return delay(p.id);
+  },
+  async updatePlayerRaw(id, fields) {
+    const i = players.findIndex((x) => x.id === id);
+    // Datum/tid kommer som ISO – testdatan håller bara datumet.
+    const f = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, typeof v === "string" && /^\d{4}-\d{2}-\d{2}T/.test(v) ? new Date(v).toLocaleDateString("sv-SE") : v])) as FieldValues;
+    if (i >= 0) players[i] = applyFields(players[i], f);
+    await delay(null);
   },
   listMatches: () => delay(matches),
   async saveMatch(m) {

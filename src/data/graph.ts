@@ -297,6 +297,8 @@ export const graphSource: DataSource = {
     return Object.fromEntries(cols.map(({ col }) => [col.name, toFormValue(item.fields[col.name], col.type)]));
   },
 
+  async updatePlayerRaw(id, fields) { await upsert(lists.players.name, id, fields); },
+
   async savePlayerFields(id, fields) {
     const types = new Map((await loadPlayerColumns()).map(({ col }) => [col.name, col.type]));
     const out = Object.fromEntries(Object.entries(fields).filter(([k]) => types.has(k)).map(([k, v]) => [k, toSpValue(v, types.get(k)!)]));
@@ -442,9 +444,10 @@ export function resolveImage(url: string): Promise<string | undefined> {
 }
 
 /** Skickar kallelsen som mejl från den inloggade ledarens egen brevlåda. */
-export async function sendMail(to: string[], subject: string, html: string) {
+export async function sendMail(to: string[], subject: string, html: string, visible = false) {
+  const recipients = to.map((address) => ({ emailAddress: { address } }));
   await graph(`/me/sendMail`, {
     method: "POST",
-    body: JSON.stringify({ message: { subject, body: { contentType: "HTML", content: html }, bccRecipients: to.map((address) => ({ emailAddress: { address } })) } }),
+    body: JSON.stringify({ message: { subject, body: { contentType: "HTML", content: html }, ...(visible ? { toRecipients: recipients } : { bccRecipients: recipients }) } }),
   });
 }

@@ -11,6 +11,8 @@ export interface DataSource {
   getPlayerFields(id: string): Promise<FieldValues>;
   /** Sparar ändrade kolumner. id "new" skapar en ny spelare. Returnerar id:t. */
   savePlayerFields(id: string, fields: FieldValues): Promise<string>;
+  /** Skriver kolumnvärden som de är (internt kolumnnamn → värde), t.ex. vid signering av kontraktet. */
+  updatePlayerRaw(id: string, fields: Record<string, unknown>): Promise<void>;
   listMatches(): Promise<Match[]>;
   /** Sparar matchen. Id:t kan ändras (i SharePoint är id = motståndare + datum). */
   saveMatch(m: Match): Promise<Match>;

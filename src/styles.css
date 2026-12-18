@@ -446,3 +446,28 @@ a.btn { display: inline-block; text-decoration: none; }
 .role-pill { margin-left: auto; font: 700 10px/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--gold); border: 1px solid var(--gold); border-radius: 999px; padding: 6px 10px; background: #000; }
 .role-pill select { background: transparent; border: 0; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; }
 .role-pill + .pill.warn { margin-left: 8px; }
+
+/* Lagkontrakt */
+.editor-tabs { margin-top: -4px; }
+.contract { display: grid; gap: 14px; }
+.contract-status { border-left: 6px solid var(--red); background: color-mix(in srgb, var(--red) 10%, var(--soft)); border-radius: 8px; padding: 10px 14px; font-size: 14px; line-height: 1.45; }
+.contract-status.ok { border-color: #4cc27a; background: color-mix(in srgb, #4cc27a 10%, var(--soft)); }
+.contract-status b { font: 400 14px var(--head); text-transform: uppercase; margin-right: 4px; }
+.contract-status small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.contract-text { background: #f6f3ec; color: #1d1d1d; border-radius: 10px; padding: 16px 20px; max-height: 46vh; overflow-y: auto; font: 500 16px/1.5 var(--serif); border-top: 4px solid var(--gold); }
+.contract-text h3 { margin: 0 0 8px; font: 400 18px/1.2 var(--head); text-transform: uppercase; color: var(--red); }
+.contract-text h3 + div > p:first-child { margin-top: 0; }
+.contract-text div h3 { font: 700 13px/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--brown); margin: 16px 0 4px; }
+.contract-text ul { margin: 0; padding-left: 20px; }
+.contract-text li { margin: 2px 0; }
+.contract-sign, .contract-mail { display: grid; gap: 10px; }
+.contract-sign { border: 1px solid var(--gold); border-radius: 10px; padding: 14px; background: color-mix(in srgb, var(--gold) 7%, transparent); }
+.form .contract label.check { align-self: auto; padding: 4px 0; font: 700 14px/1.35 var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink); }
+.contract-sign .btn.primary { justify-self: start; padding: 12px 18px 11px; }
+.contract-sign .muted { margin: 0; font-size: 14px; }
+.contract-mail label small { letter-spacing: 0; text-transform: none; color: var(--muted); font-weight: 400; }
+.contract-mail .row { flex-wrap: wrap; }
+.contract-msg.ok { margin: 0; padding: 10px 14px; border-radius: 6px; background: color-mix(in srgb, #4cc27a 14%, var(--soft)); border-left: 6px solid #4cc27a; font: 500 15px var(--sans); }
+.back-contract { justify-self: start; margin-top: 4px; border: 0; background: none; padding: 0; color: var(--gold-light); font: 700 11px var(--sans); letter-spacing: .06em; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.contract-status small span, .nowrap { white-space: nowrap; }
+@media (max-width: 700px) { .contract-text { max-height: none; padding: 14px 16px; } }

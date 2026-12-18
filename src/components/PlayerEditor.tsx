@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { data } from "../data";
 import { usePerms } from "../roles";
-import type { FieldValues, ListColumn } from "../types";
+import { ContractPanel } from "./ContractPanel";
+import type { FieldValues, ListColumn, Player } from "../types";
 
 const GROUPS: [ListColumn["group"], string][] = [
   ["spelare", "Spelare"],
@@ -17,8 +18,18 @@ const GROUPS: [ListColumn["group"], string][] = [
  * här av sig själv. Nivåkolumnerna visas bara för isledare. Bara ändrade fält skickas, så ingen skriver över
  * något den inte ser.
  */
-export function PlayerEditor({ id, name, onClose, onSaved }: { id: string; name?: string; onClose: () => void; onSaved: () => void }) {
+export function PlayerEditor({ player, onClose, onSaved, startTab = "uppgifter" }: {
+  /** Saknas = ny spelare. */
+  player?: Player;
+  onClose: () => void;
+  onSaved: () => void;
+  startTab?: "uppgifter" | "kontrakt";
+}) {
   const perms = usePerms();
+  const id = player?.id ?? "new";
+  const name = player ? `${player.firstName} ${player.lastName}` : "";
+  const [tab, setTab] = useState(player ? startTab : "uppgifter");
+  const [version, setVersion] = useState(0);
   const [cols, setCols] = useState<ListColumn[] | null>(null);
   const [orig, setOrig] = useState<FieldValues>({});
   const [values, setValues] = useState<FieldValues>({});
@@ -28,7 +39,7 @@ export function PlayerEditor({ id, name, onClose, onSaved }: { id: string; name?
   useEffect(() => {
     Promise.all([data.playerColumns(), id === "new" ? Promise.resolve({}) : data.getPlayerFields(id)])
       .then(([c, v]) => { setCols(c); setOrig(v); setValues(v); }, (e: Error) => setError(e.message));
-  }, [id]);
+  }, [id, version]);
 
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -69,6 +80,15 @@ export function PlayerEditor({ id, name, onClose, onSaved }: { id: string; name?
           </div>
           <button type="button" className="lane-remove" onClick={onClose} aria-label="Stäng">×</button>
         </header>
+        {player && (
+          <div className="chips editor-tabs" role="tablist">
+            <button type="button" role="tab" aria-selected={tab === "uppgifter"} className={`chip${tab === "uppgifter" ? " on" : ""}`} onClick={() => setTab("uppgifter")}>Uppgifter</button>
+            <button type="button" role="tab" aria-selected={tab === "kontrakt"} className={`chip${tab === "kontrakt" ? " on" : ""}`} onClick={() => setTab("kontrakt")}>Kontrakt & tröja</button>
+          </div>
+        )}
+        {tab === "kontrakt" && player ? (
+          <ContractPanel player={player} onChanged={() => { onSaved(); setVersion((v) => v + 1); }} />
+        ) : (<>
         {error && <div className="error">{error}</div>}
         {!cols && !error && <p className="hint">Hämtar spelarlistans fält…</p>}
         {GROUPS.map(([g, title]) => {
@@ -86,6 +106,7 @@ export function PlayerEditor({ id, name, onClose, onSaved }: { id: string; name?
           <button type="button" className="btn" onClick={onClose}>Avbryt</button>
           <button className="btn primary" disabled={!dirty || saving}>{saving ? "Sparar…" : "Spara"}</button>
         </div>
+        </>)}
       </form>
     </div>,
     document.body,
