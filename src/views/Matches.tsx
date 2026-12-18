@@ -6,6 +6,7 @@ import type { Match, MatchKind, Opponent, Player } from "../types";
 import { isEvent } from "../types";
 import { usePerms } from "../roles";
 import { TeamBuilder } from "./TeamBuilder";
+import { Trios } from "./Trios";
 
 const KINDS: MatchKind[] = ["Poolspel", "Seriematch", "Träningsmatch", "Cup"];
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { weekday: "short", day: "numeric", month: "short" });
@@ -17,6 +18,7 @@ export function Matches({ matches, players, opponents, onSave, openId }: { match
   const [editing, setEditing] = useState<Match | null>(null);
   const [today] = useState(() => new Date().toLocaleDateString("sv-SE"));
   const [canSaveKind, setCanSaveKind] = useState(true);
+  const [view, setView] = useState<"lista" | "treor">("lista");
 
   useEffect(() => { data.matchColumns().then((c) => setCanSaveKind(c.kind)); }, []);
 
@@ -31,10 +33,17 @@ export function Matches({ matches, players, opponents, onSave, openId }: { match
   return (
     <section>
       <div className="toolbar">
-        <h2>Matcher & kallelser</h2>
-        {perms.edit && <button className="btn primary" onClick={() => setEditing({ id: "new", title: "", kind: "Poolspel", date: new Date().toISOString() })}>+ Ny match</button>}
+        <h2>{view === "treor" ? "3 mot 3" : "Matcher & kallelser"}</h2>
+        {perms.levels && (
+          <div className="chips">
+            <button className={`chip${view === "lista" ? " on" : ""}`} onClick={() => setView("lista")}>Matcher</button>
+            <button className={`chip${view === "treor" ? " on" : ""}`} onClick={() => setView("treor")}>3 mot 3</button>
+          </div>
+        )}
+        <span className="spacer" />
+        {view === "lista" && perms.edit && <button className="btn primary" onClick={() => setEditing({ id: "new", title: "", kind: "Poolspel", date: new Date().toISOString() })}>+ Ny match</button>}
       </div>
-      <div className="match-list">
+      {perms.levels && view === "treor" ? <Trios players={players} matches={matches} /> : <div className="match-list">
         {upcoming.map((m) => (
           <article key={m.id} className={`match kind-${m.kind}`}>
             <div className="match-date">
@@ -53,7 +62,7 @@ export function Matches({ matches, players, opponents, onSave, openId }: { match
             </div>
           </article>
         ))}
-      </div>
+      </div>}
       {editing && (
         <div className="modal" onClick={() => setEditing(null)}>
           <form

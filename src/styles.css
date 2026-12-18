@@ -526,6 +526,34 @@ a.btn { display: inline-block; text-decoration: none; }
 .sch-break.lunch { border-color: var(--gold); color: var(--gold-light); }
 .dim { opacity: .35; }
 .top nav { overflow-x: auto; scrollbar-width: none; }
+/* 3 mot 3 – treor efter nivå */
+.trio-tools { gap: 10px; }
+.trio-tools label.inline { flex: 0 1 340px; min-width: 0; }
+.trio-tools label.inline select { flex: 1; min-width: 0; width: 100%; }
+.trio-tools .check { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 14px; }
+.trios { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; margin: 10px 0 14px; }
+.trio { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; min-width: 0; }
+.trio.best { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; }
+.trio header { display: flex; align-items: center; gap: 10px; }
+.trio-nr { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); border: 1px solid var(--line); font: 400 15px var(--head); }
+.trio.best .trio-nr { background: var(--gold); color: #0b0b0b; border-color: var(--gold); }
+.trio h3 { margin: 0; flex: 1; font: 400 16px var(--head); text-transform: uppercase; }
+.trio-avg { display: flex; align-items: baseline; gap: 6px; }
+.trio-avg small { font: 700 10px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
+.trio-avg b { font: 400 26px/1 var(--head); font-variant-numeric: tabular-nums; }
+.trio meter { width: 100%; height: 6px; }
+.trio ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.trio li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto 34px; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid var(--line); }
+.trio-num { font: 400 16px var(--head); color: var(--gold-light); text-align: right; }
+.trio-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.trio-name small { margin-left: 6px; font: 700 10px var(--sans); color: var(--muted); }
+.trio-areas { display: flex; gap: 6px; font-variant-numeric: tabular-nums; }
+.trio-areas span { display: grid; justify-items: center; font-size: 13px; color: var(--muted); min-width: 24px; }
+.trio-areas small { font: 700 8px var(--sans); letter-spacing: .08em; text-transform: uppercase; }
+.trio-areas .on { color: var(--gold-light); font-weight: 700; }
+.trio-val { font: 400 18px var(--head); text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.trio-val.on { color: var(--ink); }
+@media (max-width: 420px) { .trio-areas small { display: none; } .trio-areas { gap: 3px; } .trio-areas span { min-width: 16px; } }
 .print-area { display: none; }
 @media print {
   @page { margin: 12mm; }
