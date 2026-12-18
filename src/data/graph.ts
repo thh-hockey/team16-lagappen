@@ -1,6 +1,8 @@
 import { getGraphToken, getTokenSilent } from "../auth";
 import { config, lists } from "../config";
-import type { CupClub, FieldValues, ListColumn, Callup, Match, Opponent, Player } from "../types";
+import type { CupClub, CupStatus, FieldValues, ListColumn, Callup, Match, Opponent, OtherCup, Player } from "../types";
+import { CUP_STATUSES } from "../types";
+import { ListMissingError } from "./source";
 import type { DataSource } from "./source";
 
 // SharePoint-listorna via Microsoft Graph:
@@ -234,7 +236,7 @@ async function adjustCounters(deltas: Map<string, { callups: number; games: numb
 interface SpColumn {
   name: string; displayName: string; description?: string; readOnly?: boolean; hidden?: boolean; required?: boolean;
   text?: { allowMultipleLines?: boolean }; number?: object; currency?: object; boolean?: object;
-  choice?: { choices?: string[]; allowTextEntry?: boolean }; dateTime?: { format?: string };
+  choice?: { choices?: string[]; allowTextEntry?: boolean }; dateTime?: { format?: string }; hyperlinkOrPicture?: object;
 }
 /** Systemkolumner och sådant som inte går att ändra via Graph (bild, uppslag, beräknade). */
 const SKIP = new Set(["ContentType", "Attachments", "Edit", "LinkTitle", "LinkTitleNoMenu", "DocIcon", "ItemChildCount", "FolderChildCount", "_ComplianceFlags", "_ComplianceTag", "_ComplianceTagWrittenTime", "_ComplianceTagUserId", "_IsRecord", "AppAuthor", "AppEditor", "ComplianceAssetId", "_ColorTag"]);
@@ -367,6 +369,44 @@ export const graphSource: DataSource = {
       await Promise.all(rows.filter(changed).map((r) => graph(`${base}/${r.id}/fields`, { method: "PATCH", body: JSON.stringify(fields) })));
     }
     return { ...m, title: m.title.trim(), opponent: m.title.trim(), id: key };
+  },
+
+  async listCups() {
+    const cols = await cupsColumns();
+    const items = await allItems(lists.cups.name);
+    const f = (it: Item, k: CupsKey) => (cols[k] ? it.fields[cols[k]!] : undefined);
+    return items.map((it): OtherCup => ({
+      id: it.id,
+      name: str(f(it, "name")) ?? "",
+      organizer: str(f(it, "organizer")), place: str(f(it, "place")), fee: str(f(it, "fee")),
+      level: str(f(it, "level")), notes: str(f(it, "notes")),
+      link: linkText(f(it, "link")),
+      start: ymd(f(it, "start")) || undefined, end: ymd(f(it, "end")) || undefined, deadline: ymd(f(it, "deadline")) || undefined,
+      teams: num(f(it, "teams")),
+      status: CUP_STATUSES.find((s) => s.toLowerCase() === str(f(it, "status"))?.toLowerCase()) ?? "Intresse",
+      paid: bool(f(it, "paid")) ?? false,
+    }));
+  },
+
+  async saveCup(c) {
+    const cols = await cupsColumns();
+    const types = await cupsColumnTypes();
+    const out: Record<string, unknown> = {};
+    const put = (k: CupsKey, v: unknown) => { if (cols[k]) out[cols[k]!] = v; };
+    const day = (d?: string) => (d ? spDate(d) : null);
+    put("name", c.name.trim());
+    put("organizer", c.organizer || null); put("place", c.place || null); put("fee", c.fee || null);
+    put("level", c.level || null); put("notes", c.notes || null);
+    put("start", day(c.start)); put("end", day(c.end)); put("deadline", day(c.deadline));
+    put("teams", c.teams ?? null);
+    put("status", c.status as CupStatus);
+    put("paid", types.get(cols.paid ?? "") === "boolean" ? c.paid : c.paid ? "Ja" : "Nej");
+    if (cols.link) out[cols.link] = types.get(cols.link) === "hyperlink" ? (c.link ? { Url: c.link, Description: c.link } : null) : c.link || null;
+    return upsert(lists.cups.name, c.id === "new" ? undefined : c.id, out);
+  },
+
+  async deleteCup(id) {
+    await graph(`${await listPath(lists.cups.name)}/${id}`, { method: "DELETE" });
   },
 
   async listCupClubs() { return (await allItems(lists.cup.name)).map(toCupClub); },
@@ -529,3 +569,34 @@ export async function sendMail(to: string[], subject: string, html: string, visi
     throw e;
   }
 }
+
+// ---- Andra cuper (listan "Cuper") ----
+type CupsKey = keyof typeof lists.cups.fields;
+type CupsCol = { name: string; displayName: string; type: string };
+let cupsColumnList: Promise<CupsCol[]> | null = null;
+const loadCupsColumns = () => (cupsColumnList ??= (async () => {
+  try {
+    const { value } = await graph<{ value: SpColumn[] }>(
+      `/sites/${await site()}/lists/${encodeURIComponent(lists.cups.name)}/columns`);
+    return value.map((c) => ({
+      name: c.name, displayName: c.displayName,
+      type: c.boolean ? "boolean" : c.dateTime ? "date" : c.number ? "number" : c.choice ? "choice" : c.hyperlinkOrPicture ? "hyperlink" : "text",
+    }));
+  } catch (e) {
+    cupsColumnList = null;
+    if (/Graph 404/.test((e as Error).message)) throw new ListMissingError(lists.cups.name);
+    throw e;
+  }
+})());
+/** Internt namn per fält, hittat på internt namn eller visningsnamn (utan hänsyn till versaler och mellanslag). */
+const cupsColumns = async () => {
+  const cols = await loadCupsColumns();
+  const simple = (s: string) => s.toLowerCase().replace(/[\s_]|x0020/g, "");
+  const out: Partial<Record<CupsKey, string>> = {};
+  for (const [k, wanted] of Object.entries(lists.cups.fields) as [CupsKey, string][]) {
+    const w = simple(wanted);
+    out[k] = cols.find((c) => simple(c.name) === w || simple(c.displayName) === w)?.name;
+  }
+  return out;
+};
+const cupsColumnTypes = async () => new Map((await loadCupsColumns()).map((c) => [c.name, c.type]));

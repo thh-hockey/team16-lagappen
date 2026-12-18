@@ -130,3 +130,25 @@ export interface CupClub {
   email?: string;
   paid: boolean;
 }
+
+/** Status för en cup som laget åker på. */
+export type CupStatus = "Intresse" | "Anmäld" | "Bekräftad" | "Avböjd";
+export const CUP_STATUSES: CupStatus[] = ["Intresse", "Anmäld", "Bekräftad", "Avböjd"];
+
+/** En annan förenings cup (listan "Cuper"). Datum som ÅÅÅÅ-MM-DD. */
+export interface OtherCup {
+  id: string;
+  name: string;
+  organizer?: string;
+  start?: string;
+  end?: string;
+  place?: string;
+  link?: string;
+  deadline?: string;
+  fee?: string;
+  teams?: number;
+  level?: string;
+  status: CupStatus;
+  paid: boolean;
+  notes?: string;
+}

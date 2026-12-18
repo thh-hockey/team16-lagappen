@@ -112,6 +112,31 @@ Fliken **Cup** syns bara för ledare och isledare. Föräldrar ser inte andra f�
 
 Adressen till datafilen kan ändras med `VITE_CUP_DATA`.
 
+### Andra cuper
+
+Under **Cup → Andra cuper** lägger ledarna in cuper som laget åker på. Varje cup har namn, arrangör, datum, plats, länk till inbjudan, sista anmälningsdag, avgift, antal lag och nivå, status (*Intresse → Anmäld → Bekräftad*, eller *Avböjd*) och betalat.
+
+- Startsidan visar ledarna när sista anmälningsdag närmar sig (inom 30 dagar) och vilka anmälda cuper som inte är betalda.
+- **Ta ut lag** på en anmäld cup öppnar eller skapar en match av typen Cup med cupens namn och datum. Uttagningen kommer då med i statistiken: filtrera på *Cup* för att se vem som fått åka på cuper. Typen sparas bara om listan Matcher har kolumnen **Typ**.
+
+Listan **Cuper** skapas för hand på samma webbplats som spelarlistan. Appen hittar kolumnerna på visningsnamnen. Finns inte listan visar appen samma instruktion.
+
+| Kolumn | Typ |
+|---|---|
+| Title | finns redan: cupens namn |
+| Arrangör | En rad text |
+| Datum | Datum (bara datum) |
+| Slutdatum | Datum (bara datum) |
+| Plats | En rad text |
+| Länk | Hyperlänk |
+| Sista anmälan | Datum (bara datum) |
+| Avgift | En rad text |
+| Antal lag | Tal |
+| Nivå | En rad text |
+| Status | Val: Intresse, Anmäld, Bekräftad, Avböjd |
+| Betalat | Ja/Nej |
+| Anteckningar | Flera rader text |
+
 ## Publicera
 
 Appen ligger på **GitHub Pages**: https://thh-hockey.github.io/team16-lagappen/

@@ -1,4 +1,10 @@
-import type { Callup, CupClub, FieldValues, ListColumn, Match, Opponent, Player } from "../types";
+import type { Callup, CupClub, FieldValues, ListColumn, Match, Opponent, OtherCup, Player } from "../types";
+
+/** Listan finns inte i SharePoint än. */
+export class ListMissingError extends Error {
+  list: string;
+  constructor(list: string) { super(`Listan "${list}" finns inte på SharePoint-webbplatsen.`); this.name = "ListMissingError"; this.list = list; }
+}
 
 /** Allt appen behöver från datakällan. Två implementationer: testdata och SharePoint via Graph. */
 export interface DataSource {
@@ -25,6 +31,11 @@ export interface DataSource {
   saveCupClub(id: string, changes: Partial<CupClub>): Promise<string>;
   deleteCupClub(id: string): Promise<void>;
   /** Vilka tillagda kolumner som finns i Matcher: Lag (lagindelning och nivå) och Typ (matchtyp). */
+  /** Andra cuper (listan "Cuper"). Kastar ListMissingError om listan inte finns. */
+  listCups(): Promise<OtherCup[]>;
+  /** Sparar en cup ("new" = ny) och returnerar id. */
+  saveCup(c: OtherCup): Promise<string>;
+  deleteCup(id: string): Promise<void>;
   matchColumns(): Promise<{ team: boolean; kind: boolean }>;
   listCallups(matchId: string): Promise<Callup[]>;
   /** Alla rader i Matcher – underlag för statistiken (kallad, spelat, tackat nej). */
