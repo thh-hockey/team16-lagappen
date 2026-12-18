@@ -41,7 +41,7 @@ export function PayReminder({ clubs, cupApp, cupName, onClose }: { clubs: CupClu
     const url = await qrDataUrl(c);
     const subject = (test ? "TEST – " : "") + reminderSubject(info(c));
     const images = config.cupPayment.swish ? [{ cid: SWISH_QR_CID, name: "swish.png", base64: url.split(",")[1] }] : [];
-    if (!useMockData) await sendMail(to, subject, paymentReminderMail(info(c)), true, "", images);
+    if (!useMockData) await sendMail(to, subject, paymentReminderMail(info(c)), true, "", images, config.cupMailFrom);
   };
 
   const sendTest = async () => {
@@ -77,7 +77,7 @@ export function PayReminder({ clubs, cupApp, cupName, onClose }: { clubs: CupClu
           {(!config.cupPayment.swish || !config.cupPayment.account) && (
             <div className="error">Betaluppgifter saknas ({[!config.cupPayment.swish && "Swishnummer", !config.cupPayment.account && "kontonummer"].filter(Boolean).join(", ")}). Lägg in GitHub-variablerna VITE_CUP_SWISH, VITE_CUP_CLEARING och VITE_CUP_ACCOUNT och publicera igen – annars utelämnas de delarna i mejlet.</div>
           )}
-          <p className="muted">Ett personligt mejl till varje förening, med belopp, Swish-kod och kontonummer. Klicka på en förening för att se dess mejl.</p>
+          <p className="muted">Skickas från {config.cupMailFrom}. Ett personligt mejl till varje förening, med belopp, Swish-kod och kontonummer. Klicka på en förening för att se dess mejl.</p>
           <ul className="pay-list">
             {unpaid.map((c) => (
               <li key={c.id} className={c.id === shown ? "on" : ""}>

@@ -98,6 +98,10 @@ höj `CONTRACT_VERSION` när texten ändras inför ny säsong, så behöver alla
 2. *Exchange administrationscenter → Postlådor → lagkontrakt → Delegering*: lägg till ledarna under *Skicka som* och
    *Läs och hantera (Fullständig åtkomst)*. Det kan ta upp till en timme innan det gäller.
 
+Mejl till föreningarna i vår cup (*Mejla föreningarna* och *påminnelse om betalning*) skickas i stället från cupens
+delade brevlåda `thhteam16cup@thhteam16.onmicrosoft.com` (`cupMailFrom`). Ge ledarna samma *Skicka som* och
+*Fullständig åtkomst* på den.
+
 Avsändaradressen måste vara en riktig brevlåda (användare eller delad), inte adressen till en Microsoft 365-grupp eller ett
 team. Alla mejl får ett svart sidhuvud med klubbmärket (`public/mail-logo.png`, inbäddad bild). Vill ni ha logon i
 avsändarcirkeln för mottagare i tenanten: ladda upp den som profilbild på den delade brevlådan.
