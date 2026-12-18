@@ -3,6 +3,7 @@ import { data } from "../data";
 import type { Callup, Match, Player } from "../types";
 import { isEvent } from "../types";
 import { usePerms } from "../roles";
+import { contractSigned } from "../contract";
 
 /** A-lagets schema – public/a-lag.json, hämtas från swehockey vid bygget (scripts/a-lag.mjs). */
 interface ALagGame { date: string; home: boolean; opponent: string; venue?: string; series?: string; score?: [number, number] }
@@ -65,7 +66,7 @@ export function Home({ players, matches, onOpenMatch }: { players: Player[]; mat
     return active.map((p) => ({ p, n: count.get(p.id) ?? 0 })).sort((a, b) => a.n - b.n || a.p.firstName.localeCompare(b.p.firstName, "sv")).slice(0, 4);
   }, [allCallups, matches, active, today]);
 
-  const unsigned = active.filter((p) => p.contract && !p.contract.signed);
+  const unsigned = active.filter((p) => p.contract && !contractSigned(p));
   const noJersey = active.filter((p) => p.jerseyHandedOut === false);
 
   return (

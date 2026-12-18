@@ -72,6 +72,12 @@ export const isInTeams = () => inTeams;
 /** Utanför Teams måste användaren klicka på "Logga in" första gången (annars blockerar webbläsaren popupen). */
 export const needsLogin = () => !!pca && !inTeams && pca.getAllAccounts().length === 0;
 
+/** Den inloggade (namn och e-post) – sparas som "Genomgånget med" när ett kontrakt signeras. */
+export function currentUser(): { name: string; email: string } | null {
+  const account = pca?.getActiveAccount() ?? pca?.getAllAccounts()[0];
+  return account ? { name: account.name ?? account.username, email: account.username } : null;
+}
+
 /** Approllerna (Isledare/Ledare/Foralder) i den inloggades ID-token. */
 export function tokenRoles(): unknown {
   const account = pca?.getActiveAccount() ?? pca?.getAllAccounts()[0];

@@ -7,6 +7,11 @@ export const config = {
   clientId: import.meta.env.VITE_CLIENT_ID as string | undefined,
   /** T.ex. "contoso.sharepoint.com:/sites/Lag" (Graph-format: värdnamn:/sökväg) */
   site: import.meta.env.VITE_SP_SITE as string | undefined,
+  /**
+   * Lagets brevlåda som kallelser och kontrakt skickas från (inte ledarens egen). Kräver att ledarna har
+   * "Skicka som" på brevlådan och att appen har behörigheten Mail.Send.Shared. Tomt = från den inloggade.
+   */
+  mailFrom: (import.meta.env.VITE_MAIL_FROM as string | undefined) ?? "thhteam16@thhteam16.onmicrosoft.com",
 };
 
 export const useMockData = !config.clientId || import.meta.env.VITE_USE_MOCK === "1";
@@ -94,4 +99,4 @@ export const lists = {
   },
 } as const;
 
-export const graphScopes = ["User.Read", "Sites.ReadWrite.All", "Mail.Send"];
+export const graphScopes = ["User.Read", "Sites.ReadWrite.All", "Mail.Send", ...(config.mailFrom ? ["Mail.Send.Shared"] : [])];

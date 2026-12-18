@@ -9,7 +9,7 @@ const plural = (p: Position) => ({ MV: "Målvakter", U: "Utespelare", B: "Backar
 
 export function Players({ players, onChanged }: { players: Player[]; onChanged: () => void }) {
   const perms = usePerms();
-  const [editing, setEditing] = useState<Player | "new" | null>(null);
+  const [editing, setEditing] = useState<{ player: Player; tab: "uppgifter" | "kontrakt" } | "new" | null>(null);
   const [filter, setFilter] = useState<Position | "alla">("alla");
   const [q, setQ] = useState("");
 
@@ -39,12 +39,12 @@ export function Players({ players, onChanged }: { players: Player[]; onChanged: 
         {perms.edit && <> Tryck på <b>Ändra</b> på baksidan för att uppdatera uppgifterna{perms.levels ? " och nivåerna" : ""}.</>}
       </p>
       <div className="idol-grid">
-        {shown.map((p) => <PlayerCard key={p.id} player={p} onEdit={() => setEditing(p)} />)}
+        {shown.map((p) => <PlayerCard key={p.id} player={p} onEdit={(tab) => setEditing({ player: p, tab })} />)}
       </div>
       {editing && (
         <PlayerEditor
-          id={editing === "new" ? "new" : editing.id}
-          name={editing === "new" ? "" : `${editing.firstName} ${editing.lastName}`}
+          player={editing === "new" ? undefined : editing.player}
+          startTab={editing === "new" ? undefined : editing.tab}
           onClose={() => setEditing(null)}
           onSaved={onChanged}
         />
