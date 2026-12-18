@@ -50,7 +50,7 @@ export function Matches({ matches, players, opponents, onSave, openId }: { match
               <b>{new Date(m.date).getDate()}</b>
               <span>{new Date(m.date).toLocaleDateString("sv-SE", { month: "short" })}</span>
             </div>
-            <SpImage className="match-logo" src={logo(m)} />
+            <SpImage className="match-logo" src={logo(m)} fallback={logo(m) && <span className="match-logo match-logo-alt" title="Loggan gick inte att visa – kontrollera Logo i listan Motståndare">{(m.opponent ?? m.title).trim().charAt(0)}</span>} />
             <div className="match-info">
               <span className="pill">{m.kind}</span>
               <h3>{m.title}</h3>
