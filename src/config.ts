@@ -137,10 +137,18 @@ export const lists = {
       notes: "Anteckningar",
     },
   },
+  /**
+   * Vilka ledare som har appen öppen just nu. En rad per person som uppdateras varje minut; tiden är radens
+   * "Ändrad". Kolumnerna hittas på visningsnamn. Se README.
+   */
+  presence: {
+    name: "Närvaro",
+    fields: { userId: "Title", name: "Namn", email: "Epost" },
+  },
   opponents: {
     name: "Motståndare",
     fields: { name: "Title", logo: "Logo" },
   },
 } as const;
 
-export const graphScopes = ["User.Read", "Sites.ReadWrite.All", "Mail.Send", ...(config.mailFrom ? ["Mail.Send.Shared"] : [])];
+export const graphScopes = ["User.Read", "User.ReadBasic.All", "Sites.ReadWrite.All", "Mail.Send", ...(config.mailFrom ? ["Mail.Send.Shared"] : [])];

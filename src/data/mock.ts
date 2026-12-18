@@ -1,4 +1,4 @@
-import type { Callup, CupClub, FieldValues, ListColumn, Match, Opponent, OtherCup, Player, Position } from "../types";
+import type { Callup, CupClub, FieldValues, ListColumn, Match, Opponent, OtherCup, Player, Position, Presence } from "../types";
 import type { DataSource } from "./source";
 import { CONTRACT_VERSION } from "../contract";
 
@@ -155,6 +155,15 @@ let otherCups: OtherCup[] = [
   { id: "oc5", name: "Lövsta Open", organizer: "Lövsta HC", start: dayFromNow(80), deadline: dayFromNow(-2), status: "Avböjd", paid: false, notes: "Krockar med seriematch." },
 ];
 
+// Närvaro – några påhittade ledare som har appen öppen (en var inne för en stund sedan och räknas inte).
+const minutesAgo = (n: number) => new Date(Date.now() - n * 60000).toISOString();
+const PRESENCE: Presence[] = [
+  { id: "u1", name: "Anna Lindqvist", email: "anna.lindqvist@example.com", lastSeen: minutesAgo(0) },
+  { id: "u2", name: "Johan Berg", email: "johan.berg@example.com", lastSeen: minutesAgo(1) },
+  { id: "u3", name: "Sara Ek", email: "sara.ek@example.com", lastSeen: minutesAgo(2) },
+  { id: "u4", name: "Mikael Holm", email: "mikael.holm@example.com", lastSeen: minutesAgo(25) },
+];
+
 export const mockSource: DataSource = {
   kind: "mock",
   listPlayers: () => delay(players),
@@ -199,6 +208,12 @@ export const mockSource: DataSource = {
     cupClubs.push(c);
     return delay(c.id);
   },
+  heartbeat: () => delay(undefined),
+  listPresence: () => delay([
+    { id: "me", name: "Testledare", email: "testledare@example.com", lastSeen: new Date().toISOString(), me: true },
+    ...PRESENCE.map((p, i) => ({ ...p, lastSeen: i < 3 ? new Date(Date.now() - i * 40000).toISOString() : p.lastSeen })),
+  ]),
+  userPhoto: () => Promise.resolve(undefined),
   listCups: () => delay(otherCups.map((c) => ({ ...c }))),
   async saveCup(c) {
     const id = c.id === "new" ? `oc${Date.now()}` : c.id;

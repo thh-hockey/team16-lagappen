@@ -1,6 +1,6 @@
-import { getGraphToken, getTokenSilent } from "../auth";
+import { currentUser, currentUserId, getGraphToken, getTokenSilent } from "../auth";
 import { config, lists } from "../config";
-import type { CupClub, CupStatus, FieldValues, ListColumn, Callup, Match, Opponent, OtherCup, Player } from "../types";
+import type { CupClub, CupStatus, FieldValues, ListColumn, Callup, Match, Opponent, OtherCup, Player, Presence } from "../types";
 import { CUP_STATUSES } from "../types";
 import { ListMissingError } from "./source";
 import type { DataSource } from "./source";
@@ -405,6 +405,49 @@ export const graphSource: DataSource = {
     return upsert(lists.cups.name, c.id === "new" ? undefined : c.id, out);
   },
 
+  async heartbeat() {
+    const id = currentUserId(), user = currentUser();
+    if (!id || !user) return;
+    const cols = await presenceColumns();
+    const fields: Record<string, unknown> = { Title: id };
+    if (cols.name) fields[cols.name] = user.name;
+    if (cols.email) fields[cols.email] = user.email;
+    myPresenceItem ??= (await presenceItems()).find((it) => it.fields.Title === id)?.id;
+    try {
+      myPresenceItem = await upsert(lists.presence.name, myPresenceItem, fields);
+    } catch (e) {
+      // Raden kan ha tagits bort – skapa en ny nästa gång.
+      myPresenceItem = undefined;
+      throw e;
+    }
+  },
+
+  async listPresence() {
+    const cols = await presenceColumns();
+    const me = currentUserId();
+    return (await presenceItems()).map((it): Presence => ({
+      id: str(it.fields.Title) ?? "",
+      name: (cols.name && str(it.fields[cols.name])) || "",
+      email: (cols.email && str(it.fields[cols.email])) || "",
+      lastSeen: it.lastModifiedDateTime,
+      me: it.fields.Title === me,
+    })).filter((p) => p.id);
+  },
+
+  userPhoto(userId) {
+    let p = photoCache.get(userId);
+    if (!p) {
+      p = (async () => {
+        const res = await fetch(`${GRAPH}/users/${encodeURIComponent(userId)}/photos/96x96/$value`, {
+          headers: { Authorization: `Bearer ${await getGraphToken()}` },
+        });
+        return res.ok ? URL.createObjectURL(await res.blob()) : undefined;
+      })().catch(() => undefined);
+      photoCache.set(userId, p);
+    }
+    return p;
+  },
+
   async deleteCup(id) {
     await graph(`${await listPath(lists.cups.name)}/${id}`, { method: "DELETE" });
   },
@@ -600,3 +643,22 @@ const cupsColumns = async () => {
   return out;
 };
 const cupsColumnTypes = async () => new Map((await loadCupsColumns()).map((c) => [c.name, c.type]));
+
+// ---- Närvaro (listan "Närvaro") ----
+let myPresenceItem: string | undefined;
+const photoCache = new Map<string, Promise<string | undefined>>();
+let presenceCols: Promise<{ name?: string; email?: string }> | null = null;
+const presenceColumns = () => (presenceCols ??= (async () => {
+  try {
+    const { value } = await graph<{ value: SpColumn[] }>(`/sites/${await site()}/lists/${encodeURIComponent(lists.presence.name)}/columns`);
+    const find = (w: string) => value.find((c) => c.name.toLowerCase() === w.toLowerCase() || c.displayName.toLowerCase() === w.toLowerCase())?.name;
+    return { name: find(lists.presence.fields.name), email: find(lists.presence.fields.email) };
+  } catch (e) {
+    presenceCols = null;
+    if (/Graph 404/.test((e as Error).message)) throw new ListMissingError(lists.presence.name);
+    throw e;
+  }
+})());
+const presenceItems = async () =>
+  (await graph<{ value: (Item & { lastModifiedDateTime: string })[] }>(
+    `/sites/${await site()}/lists/${encodeURIComponent(lists.presence.name)}/items?expand=fields&$top=200`)).value;

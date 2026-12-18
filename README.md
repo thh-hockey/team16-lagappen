@@ -137,6 +137,19 @@ Listan **Cuper** skapas för hand på samma webbplats som spelarlistan. Appen hi
 | Betalat | Ja/Nej |
 | Anteckningar | Flera rader text |
 
+## Inne nu
+
+Uppe till höger ser ledare och isledare runda profilbilder på vilka ledare som har appen öppen just nu, som i Microsoft 365. Håller man muspekaren över en bild ser man namn och e-post, och klickar man får man hela listan. Föräldrar varken syns eller ser rutan.
+
+Varje öppen app uppdaterar sin rad i listan **Närvaro** en gång i minuten, och bara när fliken syns. De som har uppdaterat sin rad de senaste 3 minuterna räknas som "inne nu".
+
+Det här behöver ställas in en gång:
+1. Skapa listan **Närvaro** på samma webbplats som spelarlistan. Lägg till kolumnerna **Namn** och **Epost**, båda av typen "En rad text". Title används för användarens id.
+2. Under listans inställningar → Versionsinställningar: välj **ingen versionshantering**. Annars sparas en ny version varje minut.
+3. Appregistreringen i Entra → API-behörigheter → Lägg till → Microsoft Graph → Delegerade → **User.ReadBasic.All**. Bevilja sedan administratörsmedgivande. Behörigheten behövs för att visa de andras profilbilder.
+
+Finns inte listan visas ingenting. Den som saknar profilbild får sina initialer i en färgad cirkel.
+
 ## Publicera
 
 Appen ligger på **GitHub Pages**: https://thh-hockey.github.io/team16-lagappen/
