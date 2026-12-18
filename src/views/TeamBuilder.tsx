@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { PlayerCard } from "../components/PlayerCard";
 import { round1 } from "../format";
 import { data } from "../data";
@@ -68,6 +69,13 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
   const inCol = (col: string) => active.filter((p) => colOf(p.id) === col);
   const changed = () => setSaving("");
 
+  const pickedPlayer = picked ? active.find((p) => p.id === picked) : undefined;
+  useEffect(() => {
+    if (!picked) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setPicked(null); };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [picked]);
   const move = (id: string, col: string) => { setWhere((w) => ({ ...w, [id]: col })); setPicked(null); changed(); };
   const addTeam = (level: TeamLevel) => { setTeams((ts) => [...ts, newTeam(level)]); changed(); };
   const removeTeam = (key: string) => { setTeams((ts) => ts.filter((t) => t.key !== key)); changed(); };
@@ -102,7 +110,7 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
   const hasLevels = teams.some((t) => t.level);
 
   return (
-    <section>
+    <section className={pickedPlayer ? "has-move-bar" : undefined}>
       <div className="toolbar">
         <button className="btn ghost" onClick={onBack}>← Matcher</button>
         <h2>{match.title} <small>{match.kind} · {new Date(match.date).toLocaleDateString("sv-SE", { weekday: "long", day: "numeric", month: "long" })}</small></h2>
@@ -133,7 +141,7 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
       <p className="muted hint">
         {hasLevels && `"Fördela jämnt" gör lika starka lag. "Fördela efter nivå" lägger de ${HARD_TEAM_SIZE} bästa (inkl. målvakt) i Svår och resten i Lätt/Mellan. `}
         Har en kallad spelare tackat nej? Tryck på <b>Nej</b> på kortet – det räknas fortfarande som en kallelse i statistiken.
-        Dra spelarkorten mellan lagen – eller tryck på ett kort och sedan på ett lag (fungerar i mobilen).
+        Flytta en spelare: dra kortet – eller tryck på kortet och välj lag i rutan som dyker upp (enklast i mobilen).
       </p>
 
       <div className="board" style={{ gridTemplateColumns: `repeat(${lanes.length}, minmax(200px, 1fr))` }}>
@@ -144,7 +152,7 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
           return (
             <div
               key={col}
-              className={`lane${team ? ` team ${levelClass(team.level)}` : ""}${col === OUT ? " out" : ""}${picked ? " target" : ""}`}
+              className={`lane${team ? ` team ${levelClass(team.level)}` : ""}${col === OUT ? " out" : ""}${picked && colOf(picked) !== col ? " target" : ""}`}
               onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; }}
               onDrop={(e) => {
                 e.preventDefault();
@@ -198,7 +206,13 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
                       e.dataTransfer.effectAllowed = "move";
                       e.dataTransfer.setData("application/x-thh-spelare", p.id);
                     }}
-                    onClick={(e) => { e.stopPropagation(); setPicked(picked === p.id ? null : p.id); }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      // Är en spelare vald och man trycker på ett kort i ett annat lag flyttas den dit;
+                      // i samma lag byts valet (eller avmarkeras).
+                      if (picked && colOf(picked) !== col) move(picked, col);
+                      else setPicked(picked === p.id ? null : p.id);
+                    }}
                     className={picked === p.id ? "picked" : ""}
                   >
                     <PlayerCard player={p} compact />
@@ -218,6 +232,33 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
           );
         })}
       </div>
+
+      {/* Portal till <body>: sektionens inglidningsanimation skulle annars låsa den fasta rutan till sektionen. */}
+      {pickedPlayer && createPortal(
+        <div className="move-bar" role="dialog" aria-label={`Flytta ${pickedPlayer.firstName} ${pickedPlayer.lastName}`}>
+          <div className="move-head">
+            <span className="eyebrow">Flytta</span>
+            <b>#{pickedPlayer.number ?? "–"} {pickedPlayer.firstName} {pickedPlayer.lastName}</b>
+            <button className="lane-remove" onClick={() => setPicked(null)} aria-label="Avbryt">×</button>
+          </div>
+          <div className="move-targets">
+            {lanes.filter((c) => c !== colOf(pickedPlayer.id)).map((c) => {
+              const t = teams.find((x) => x.key === c);
+              return (
+                <button
+                  key={c}
+                  className={`btn${t ? ` add-team ${levelClass(t.level)}` : ""}${c === OUT ? " decline" : ""}`}
+                  onClick={() => move(pickedPlayer.id, c)}
+                >
+                  {t ? labelOf(c) : c === POOL ? "Ej kallade" : "Tackat nej"}
+                </button>
+              );
+            })}
+          </div>
+          <p className="muted">…eller scrolla och tryck var som helst i laget.</p>
+        </div>,
+        document.body,
+      )}
 
       {showCallup && (
         <CallupDialog

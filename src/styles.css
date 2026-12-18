@@ -253,7 +253,9 @@ meter { accent-color: var(--gold); }
 .btn.add-team.level-easy { background: var(--mv); border-color: var(--mv); color: #fff; }
 .lane-cards > div { cursor: grab; border-radius: 10px; display: flex; align-items: center; gap: 6px; }
 .lane-cards > div > .idol { flex: 1; min-width: 0; }
-.lane-cards > div.picked { outline: 3px solid var(--gold); outline-offset: 2px; }
+.lane-cards > div { transition: transform .15s; }
+.lane-cards > div.picked { outline: 3px solid var(--gold); outline-offset: 2px; transform: scale(1.03); position: relative; z-index: 2; box-shadow: 0 10px 28px rgba(0, 0, 0, .55); }
+.lane.target { border-style: solid; box-shadow: inset 0 0 0 1px var(--gold); }
 
 /* Dialoger */
 .modal { position: fixed; inset: 0; background: rgba(0, 0, 0, .7); display: grid; place-items: center; z-index: 20; padding: 16px; }
@@ -339,3 +341,19 @@ table.stats .answer.no { color: #ff4d6a; }
 .lane-avg small { font: 700 10px/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
 .lane-avg b { font: 400 24px/1 var(--head); font-variant-numeric: tabular-nums; }
 .lane-avg meter { width: 100%; height: 6px; }
+
+/* Flytta-rutan: visas när en spelare är vald (tryck på kortet). Ligger kvar längst ner medan man scrollar. */
+.move-bar {
+  position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 15;
+  width: min(560px, calc(100% - 24px)); background: var(--card); border: 2px solid var(--gold); border-radius: 14px;
+  padding: 12px 14px; box-shadow: 0 16px 40px rgba(0, 0, 0, .6); display: grid; gap: 10px;
+  animation: pop .2s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes pop { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translateX(-50%); } }
+.move-head { display: flex; align-items: center; gap: 10px; }
+.move-head b { font: 400 15px/1.1 var(--head); text-transform: uppercase; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.move-targets { display: flex; flex-wrap: wrap; gap: 8px; }
+.move-targets .btn { flex: 1 1 auto; padding: 11px 12px 10px; }
+.move-bar p { margin: 0; font: italic 500 14px var(--serif); }
+.has-move-bar { padding-bottom: 170px; }
+@media (prefers-reduced-motion: reduce) { .move-bar { animation: none; } }
