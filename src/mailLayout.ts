@@ -31,10 +31,10 @@ export const mailP = (html: string) => `<p style="${P}">${html}</p>`;
 
 /** Tabell med etikett och värde, som anmälningsuppgifterna i välkomstmejlet. */
 export const mailFacts = (rows: [string, string][]) => `
-<table style="width:100%;border-collapse:collapse">
-  ${rows.map(([k, v], i) => `<tr${i ? ` style="border-top:1px solid #f0f0f0"` : ""}>
-    <td style="padding:8px 0;color:#888888;font-size:13px;width:40%;vertical-align:top">${k}</td>
-    <td style="padding:8px 0;color:${INK};font-weight:bold">${v}</td>
+<table style="width:100%;border-collapse:separate;border-spacing:0;background-color:#f6f9fb;border:1px solid #dde5ec;border-radius:14px;padding:4px 16px;margin:0 0 15px 0">
+  ${rows.map(([k, v], i) => `<tr>
+    <td style="padding:8px 0;color:#888888;font-size:13px;width:40%;vertical-align:top${i ? ";border-top:1px solid #e6edf2" : ""}">${k}</td>
+    <td style="padding:8px 0;color:${INK};font-weight:bold${i ? ";border-top:1px solid #e6edf2" : ""}">${v}</td>
   </tr>`).join("")}
 </table>`;
 
@@ -54,7 +54,11 @@ export function mailLayout({ kicker, blocks, signoff = "Vi ses på isen! 🏒" }
     ${b.html}
   </div>`;
 
-  return `<div data-thh-mail style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background-color:#f4f4f4">
+  // Ljus bakgrund runt ett kort med rundade hörn (18px), som i välkomstmejlet. Outlook för Windows
+  // visar hörnen fyrkantiga, men allt annat ser likadant ut där.
+  return `<table data-thh-mail role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#eef3f7;font-family:Arial,sans-serif">
+<tr><td style="padding:24px 12px">
+<div style="max-width:600px;margin:0 auto;background-color:#ffffff;border-radius:18px;overflow:hidden;box-shadow:0 6px 24px rgba(23,24,28,.10)">
   <div style="background-color:${INK};padding:20px 30px;border-bottom:4px solid ${GOLD}">
     <table style="width:100%;border-collapse:collapse"><tr>
       <td style="vertical-align:middle;width:70px"><img src="cid:${LOGO_CID}" width="66" height="60" alt="THH" style="display:block;border:0"></td>
@@ -69,5 +73,7 @@ export function mailLayout({ kicker, blocks, signoff = "Vi ses på isen! 🏒" }
     <p style="color:${GOLD};margin:0 0 5px 0;font-size:16px;font-weight:bold;letter-spacing:1px">TYRESÖ HANVIKEN HOCKEY</p>
     <p style="color:#888888;margin:0;font-size:12px">${signoff}</p>
   </div>
-</div>`;
+</div>
+</td></tr>
+</table>`;
 }
