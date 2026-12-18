@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PlayerCard } from "../components/PlayerCard";
+import { round1 } from "../format";
 import { data } from "../data";
 import { sendMail } from "../data/graph";
 import { useMockData } from "../config";
-import { HARD_TEAM_SIZE, balanceTeams, parseTeam, splitByLevel, strength, teamLabel } from "../teamBalance";
+import { HARD_TEAM_SIZE, averageLevel, balanceTeams, parseTeam, splitByLevel, teamLabel } from "../teamBalance";
 import type { Match, Player, TeamLevel } from "../types";
 import { isEvent, POSITION_ORDER, TEAM_LEVELS } from "../types";
 
@@ -179,7 +180,13 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
                   </div>
                 )}
                 <span>{ps.length} st{team && POSITION_ORDER.filter((pos) => ps.some((p) => p.position === pos)).map((pos) => ` · ${pos} ${ps.filter((p) => p.position === pos).length}`).join("")}</span>
-                {team && ps.length > 0 && <meter min={0} max={5} value={strength(ps) / ps.length} title="Snittnivå" />}
+                {team && ps.length > 0 && (
+                  <div className="lane-avg" title="Lagets snittnivå (spelarnas snitt av skridskor, teknik, skott och spelförståelse)">
+                    <small>Snitt</small>
+                    <b>{round1(averageLevel(ps))}</b>
+                    <meter min={0} max={5} value={averageLevel(ps) ?? 0} />
+                  </div>
+                )}
               </header>
               <div className="lane-cards">
                 {ps.map((p) => (

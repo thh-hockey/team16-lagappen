@@ -1,5 +1,10 @@
 import type { Player, TeamLevel } from "./types";
 
+/** Snittnivå för spelare med känd nivå (undefined om ingen har nivå). */
+export const averageLevel = (players: Player[]) => {
+  const known = players.map((p) => p.level).filter((l): l is number => l != null);
+  return known.length ? known.reduce((a, b) => a + b, 0) / known.length : undefined;
+};
 export const strength = (team: Player[]) => team.reduce((s, p) => s + (p.level ?? 3), 0);
 
 /**
