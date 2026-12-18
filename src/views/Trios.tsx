@@ -87,7 +87,7 @@ export function Trios({ players, matches }: { players: Player[]; matches: Match[
             <article key={i} className={`trio${i === 0 ? " best" : ""}`}>
               <header>
                 <span className="trio-nr">{i + 1}</span>
-                <h3>{i === 0 ? "Bästa tre" : `Trea ${i + 1}`}</h3>
+                <h3>Trea {i + 1}</h3>
                 <span className="trio-avg"><small>Snitt</small><b>{round1(a)}</b></span>
               </header>
               <meter min={0} max={5} value={a ?? 0} />
