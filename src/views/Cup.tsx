@@ -6,8 +6,10 @@ import { data } from "../data";
 import { sendMail } from "../data/graph";
 import type { CupClub, Match, OtherCup } from "../types";
 import { OtherCups } from "./OtherCups";
+import { PayReminder } from "../components/PayReminder";
+import { cupFee, isHostClub, kr, payingClubs } from "../cupMail";
 
-type Sub = "anmalda" | "grupper" | "schema";
+type Sub = "anmalda" | "ekonomi" | "grupper" | "schema";
 const CUP_NAME = "THH Team 16 Cup";
 const n = (s?: string) => { const x = parseInt(s ?? "", 10); return Number.isFinite(x) ? x : 0; };
 
@@ -42,6 +44,7 @@ function OurCup() {
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<CupClub | "new" | null>(null);
   const [mailing, setMailing] = useState(false);
+  const [reminding, setReminding] = useState(false);
   const [print, setPrint] = useState<"grupper" | "schema" | null>(null);
 
   const load = () => data.listCupClubs().then((cs) => setClubs(cs.sort((a, b) => a.name.localeCompare(b.name, "sv"))), (e: Error) => setError(e.message));
@@ -70,20 +73,21 @@ function OurCup() {
   };
 
   const appUrl = cupApp?.appUrl ?? "https://claessoderstrom.github.io/thhteam16cup/";
-  const needsApp = sub !== "anmalda";
+  const needsApp = sub === "grupper" || sub === "schema";
 
   return (
     <section className="cup">
       <div className="toolbar">
         <h2>{cupApp?.name ?? CUP_NAME}</h2>
         <div className="chips">
-          {([["anmalda", "Anmälda lag"], ["grupper", "Grupper"], ["schema", "Spelschema"]] as [Sub, string][]).map(([k, l]) => (
+          {([["anmalda", "Anmälda lag"], ["ekonomi", "Ekonomi"], ["grupper", "Grupper"], ["schema", "Spelschema"]] as [Sub, string][]).map(([k, l]) => (
             <button key={k} className={`chip${sub === k ? " on" : ""}`} onClick={() => setSub(k)}>{l}</button>
           ))}
         </div>
         <span className="spacer" />
-        {sub === "anmalda" && <>
+        {(sub === "anmalda" || sub === "ekonomi") && <>
           <button className="btn" onClick={() => setMailing(true)} disabled={!clubs?.some((c) => c.email)}>Mejla föreningarna</button>
+          <button className="btn" onClick={() => setReminding(true)} disabled={!clubs?.some((c) => c.email && !c.paid && !isHostClub(c))}>Skicka påminnelse om betalning</button>
           <button className="btn primary" onClick={() => setEditing("new")}>+ Förening</button>
         </>}
         {needsApp && <>
@@ -98,11 +102,13 @@ function OurCup() {
       {clubs && sub === "anmalda" && <Registered clubs={clubs} cupApp={cupApp} onPaid={togglePaid} onEdit={setEditing} onDelete={remove} />}
       {cupApp && sub === "grupper" && <Groups d={cupApp} />}
       {cupApp && sub === "schema" && <Schedule d={cupApp} />}
+      {clubs && sub === "ekonomi" && <Finance clubs={clubs} onPaid={togglePaid} onRemind={() => setReminding(true)} />}
 
       {editing && (
         <ClubEditor club={editing === "new" ? undefined : editing} choices={choices} onClose={() => setEditing(null)} onSaved={load} />
       )}
       {mailing && clubs && <MailClubs clubs={clubs} onClose={() => setMailing(false)} />}
+      {reminding && clubs && <PayReminder clubs={clubs} cupApp={cupApp} cupName={CUP_NAME} onClose={() => setReminding(false)} />}
       {print && cupApp && createPortal(
         <div className="print-area">
           {print === "grupper" ? <Groups d={cupApp} printing /> : <Schedule d={cupApp} printing />}
@@ -117,12 +123,14 @@ function Registered({ clubs, cupApp, onPaid, onEdit, onDelete }: {
   clubs: CupClub[]; cupApp: CupAppData | null; onPaid: (c: CupClub) => void; onEdit: (c: CupClub) => void; onDelete: (c: CupClub) => void;
 }) {
   const [filter, setFilter] = useState<"alla" | "obetalt">("alla");
-  const paid = clubs.filter((c) => c.paid).length;
+  // Vi själva (THH) betalar inget och räknas inte i betalningarna.
+  const paying = payingClubs(clubs);
+  const paid = paying.filter((c) => c.paid).length;
   const levels = clubs.flatMap((c) => c.levels.slice(0, c.teamCount));
   const hard = levels.filter(isHardLevel).length;
   const teamCount = clubs.reduce((s, c) => s + c.teamCount, 0);
   const allergies = clubs.filter((c) => c.allergies?.trim() && !/^(nej|inga?|-|–)$/i.test(c.allergies.trim()));
-  const shown = filter === "obetalt" ? clubs.filter((c) => !c.paid) : clubs;
+  const shown = filter === "obetalt" ? paying.filter((c) => !c.paid) : clubs;
   const issues = useMemo(() => (cupApp ? syncIssues(cupApp, clubs) : []), [cupApp, clubs]);
 
   return (
@@ -132,7 +140,7 @@ function Registered({ clubs, cupApp, onPaid, onEdit, onDelete }: {
         <div><b>{teamCount}</b><span>Lag</span><small>{teamCount - hard} Lätt/Medel · {hard} Svår</small></div>
         <div><b>{clubs.reduce((s, c) => s + n(c.players), 0)}</b><span>Spelare</span></div>
         <div><b>{clubs.reduce((s, c) => s + n(c.leaders), 0)}</b><span>Ledare</span></div>
-        <div className={paid === clubs.length ? "ok" : "warn"}><b>{paid}/{clubs.length}</b><span>Betalat</span></div>
+        <div className={paid === paying.length ? "ok" : "warn"}><b>{paid}/{paying.length}</b><span>Betalat</span><small>{kr(paying.filter((c) => c.paid).reduce((s, c) => s + cupFee(c).total, 0))} av {kr(paying.reduce((s, c) => s + cupFee(c).total, 0))}</small></div>
       </div>
 
       {cupApp && (
@@ -157,7 +165,7 @@ function Registered({ clubs, cupApp, onPaid, onEdit, onDelete }: {
       <div className="toolbar">
         <div className="chips">
           <button className={`chip${filter === "alla" ? " on" : ""}`} onClick={() => setFilter("alla")}>Alla</button>
-          <button className={`chip${filter === "obetalt" ? " on" : ""}`} onClick={() => setFilter("obetalt")}>Ej betalat ({clubs.length - paid})</button>
+          <button className={`chip${filter === "obetalt" ? " on" : ""}`} onClick={() => setFilter("obetalt")}>Ej betalat ({paying.length - paid})</button>
         </div>
       </div>
       <div className="cup-clubs">
@@ -169,9 +177,11 @@ function Registered({ clubs, cupApp, onPaid, onEdit, onDelete }: {
             <article key={c.id} className={`cup-club${c.paid ? " paid" : ""}`}>
               <header>
                 <h3>{c.name}</h3>
-                <button className={`paid-btn${c.paid ? " on" : ""}`} onClick={() => onPaid(c)} aria-pressed={c.paid}>
-                  {c.paid ? "✓ Betalat" : "Ej betalat"}
-                </button>
+                {isHostClub(c) ? <span className="pill">Arrangör</span> : (
+                  <button className={`paid-btn${c.paid ? " on" : ""}`} onClick={() => onPaid(c)} aria-pressed={c.paid}>
+                    {c.paid ? "✓ Betalat" : "Ej betalat"}
+                  </button>
+                )}
               </header>
               <div className="cup-teams">
                 {Array.from({ length: c.teamCount }, (_, i) => {
@@ -186,6 +196,7 @@ function Registered({ clubs, cupApp, onPaid, onEdit, onDelete }: {
               </div>
               <dl>
                 <div><dt>Spelare / ledare</dt><dd>{c.players || "–"} / {c.leaders || "–"}</dd></div>
+                <div><dt>Avgift</dt>{isHostClub(c) ? <dd className="muted">Arrangör – ingen avgift</dd> : <dd className={c.paid ? "fee paid" : "fee"}><Fee c={c} /></dd>}</div>
                 <div><dt>Kontakt</dt><dd>{c.contact || "–"}{c.email && <> · <a href={`mailto:${c.email}`}>{c.email}</a></>}</dd></div>
                 {c.allergies && <div><dt>Allergier</dt><dd>{c.allergies}</dd></div>}
                 {club && <div><dt>Omklädningsrum</dt><dd>{room ?? "Meddelas senare"}</dd></div>}
@@ -199,6 +210,69 @@ function Registered({ clubs, cupApp, onPaid, onEdit, onDelete }: {
         })}
       </div>
       {!clubs.length && <p className="hint">Inga anmälda föreningar ännu. Anmälningarna kommer från formuläret – eller lägg till en förening själv.</p>}
+    </>
+  );
+}
+
+/** Föreningens avgift med uppdelning, som i anmälningsmejlet. */
+function Fee({ c }: { c: CupClub }) {
+  const f = cupFee(c);
+  const parts = [`${kr(f.teamFee)} lag`, `${kr(f.playerFee)} spelare`, ...(f.leaderFee ? [`${kr(f.leaderFee)} extra ledare`] : [])];
+  return <><b>{kr(f.total)}</b> <small>({parts.join(" + ")})</small></>;
+}
+
+/** Ekonomi: vad cupen drar in, vad som har betalats och vad som är kvar att få in. */
+function Finance({ clubs, onPaid, onRemind }: { clubs: CupClub[]; onPaid: (c: CupClub) => void; onRemind: () => void }) {
+  const host = clubs.filter(isHostClub);
+  const rows = payingClubs(clubs).map((c) => ({ c, f: cupFee(c) })).sort((a, b) => Number(a.c.paid) - Number(b.c.paid) || b.f.total - a.f.total);
+  const sum = (list: typeof rows, k: "total" | "teamFee" | "playerFee" | "leaderFee") => list.reduce((s, r) => s + r.f[k], 0);
+  const paid = rows.filter((r) => r.c.paid), open = rows.filter((r) => !r.c.paid);
+  const total = sum(rows, "total"), inn = sum(paid, "total"), left = total - inn;
+  const pct = total ? Math.round((inn / total) * 100) : 0;
+  const missing = rows.filter((r) => !n(r.c.players));
+  return (
+    <>
+      <div className="cup-tiles">
+        <div><b>{kr(total)}</b><span>Totalt</span><small>{rows.length} föreningar · {rows.reduce((s, r) => s + r.f.teams, 0)} lag</small></div>
+        <div className="ok"><b>{kr(inn)}</b><span>Inbetalt</span><small>{paid.length} föreningar</small></div>
+        <div className={left ? "warn" : "ok"}><b>{kr(left)}</b><span>Kvar att få in</span><small>{open.length} föreningar</small></div>
+      </div>
+      <article className="panel fin-progress">
+        <div className="fin-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${pct}%` }} /></div>
+        <p><b>{pct} %</b> inbetalt{open.length > 0 && <> · <button className="link" onClick={onRemind}>Skicka påminnelse om betalning →</button></>}</p>
+      </article>
+      <article className="panel fin-parts">
+        <div className="eyebrow">Fördelning</div>
+        <dl>
+          <div><dt>Lagavgifter</dt><dd>{kr(sum(rows, "teamFee"))}</dd></div>
+          <div><dt>Spelaravgifter</dt><dd>{kr(sum(rows, "playerFee"))} <small>({rows.reduce((s, r) => s + r.f.players, 0)} spelare)</small></dd></div>
+          <div><dt>Extra ledare</dt><dd>{kr(sum(rows, "leaderFee"))} <small>({rows.reduce((s, r) => s + r.f.extraLeaders, 0)} ledare)</small></dd></div>
+        </dl>
+        {host.length > 0 && <p className="muted fin-note">{host.map((c) => c.name).join(", ")} är arrangör och betalar ingen avgift – räknas inte med här.</p>}
+        {missing.length > 0 && <p className="fin-warn">⚠ Antal spelare saknas för {missing.map((r) => r.c.name).join(", ")} – deras belopp gäller bara lagavgiften.</p>}
+      </article>
+      <div className="fin-table-wrap">
+        <table className="fin-table">
+          <thead><tr><th>Förening</th><th>Lag</th><th>Spelare</th><th>Ledare</th><th className="num">Belopp</th><th>Status</th></tr></thead>
+          <tbody>
+            {rows.map(({ c, f }) => (
+              <tr key={c.id} className={c.paid ? "paid" : ""}>
+                <td><b>{c.name}</b></td>
+                <td>{f.teams}</td>
+                <td>{f.players}</td>
+                <td>{f.leaders}{f.extraLeaders > 0 && <small> ({f.extraLeaders} extra)</small>}</td>
+                <td className="num">{kr(f.total)}</td>
+                <td><button className={`paid-btn${c.paid ? " on" : ""}`} onClick={() => onPaid(c)} aria-pressed={c.paid}>{c.paid ? "✓ Betalat" : "Ej betalat"}</button></td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr><td>Inbetalt</td><td /><td /><td /><td className="num">{kr(inn)}</td><td /></tr>
+            <tr><td>Kvar att få in</td><td /><td /><td /><td className="num">{kr(left)}</td><td /></tr>
+            <tr className="sum"><td>Totalt</td><td>{rows.reduce((s, r) => s + r.f.teams, 0)}</td><td>{rows.reduce((s, r) => s + r.f.players, 0)}</td><td>{rows.reduce((s, r) => s + r.f.leaders, 0)}</td><td className="num">{kr(total)}</td><td /></tr>
+          </tfoot>
+        </table>
+      </div>
     </>
   );
 }
@@ -356,7 +430,7 @@ function MailClubs({ clubs, onClose }: { clubs: CupClub[]; onClose: () => void }
   const [subject, setSubject] = useState(`${CUP_NAME}`);
   const [body, setBody] = useState("Hej!\n\n\n\nHälsningar,\nLedarna i THH Team 16");
   const [status, setStatus] = useState("");
-  const to = [...new Set(clubs.filter((c) => c.email && (who === "alla" || !c.paid)).map((c) => c.email!))];
+  const to = [...new Set(clubs.filter((c) => c.email && (who === "alla" || (!c.paid && !isHostClub(c)))).map((c) => c.email!))];
 
   const send = async () => {
     setStatus("Skickar…");

@@ -18,6 +18,7 @@ export interface CupAppData {
   name: string;
   date: string;
   appUrl?: string;
+  venue?: { name?: string; address?: string };
   clubPlayers: Record<string, number>;
   lockerRooms: Record<string, string | null>;
   rules: string[];
