@@ -641,3 +641,20 @@ a.btn { display: inline-block; text-decoration: none; }
   .print-area .sch-break { background: #dcdcdc; padding: 1px 4px; font-weight: 700; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .print-area .sch-break.lunch { background: #ffe08c; }
 }
+
+/* Admin (approllen Admin): listor och kolumner i SharePoint */
+.admin .toolbar h2 { margin-right: auto; }
+.admin-ok { background: rgba(76, 194, 122, .12); border-left: 6px solid #4cc27a; color: #d8f5e3; padding: 12px 16px; border-radius: 6px; margin-bottom: 14px; }
+.admin-lists { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+.admin-list { display: flex; flex-direction: column; gap: 10px; }
+.admin-list.todo { border-color: var(--gold); }
+.admin-list header { display: flex; align-items: center; gap: 10px; }
+.admin-list h3 { margin: 0; }
+.admin-list p { margin: 0; font-size: 14px; }
+.admin-list .pill.ok { color: #4cc27a; border-color: #4cc27a; margin-left: auto; }
+.admin-list .btn { align-self: flex-start; }
+.admin-cols { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; }
+.admin-cols li { padding: 3px 8px; border-radius: 4px; border: 1px solid var(--line); color: #4cc27a; }
+.admin-cols li.missing { color: #ff8c9f; border-color: rgba(228, 0, 43, .5); }
+.admin-manual { color: var(--gold-light); font-size: 13px !important; }
+.admin-manual a { color: inherit; }

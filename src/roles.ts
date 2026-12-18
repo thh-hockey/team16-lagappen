@@ -8,6 +8,7 @@ import type { Player } from "./types";
  * - Ledare:   ser och ändrar allt utom nivåerna (som inte visas alls).
  * - Förälder: ser spelare, matcher och lagindelningar – inga nivåer, kontrakt eller kontaktuppgifter, ändrar inget.
  * Den som saknar roll räknas som förälder.
+ * Approllen Admin kommer utöver de andra och ger bara sidan Admin (skapa listor och kolumner i SharePoint).
  * OBS: Nivåerna döljs i appen. Den som har läsrätt till spelarlistan i SharePoint kan fortfarande se dem där.
  */
 export type Role = "isledare" | "ledare" | "foralder";
@@ -22,10 +23,13 @@ export interface Perms {
   edit: boolean;
   /** Kontrakt, tröjor, vårdnadshavare, statistik. */
   private: boolean;
+  /** Sidan Admin (approllen Admin). */
+  admin: boolean;
 }
 
-export const permsFor = (role: Role): Perms => ({
+export const permsFor = (role: Role, admin = false): Perms => ({
   role,
+  admin,
   levels: role === "isledare",
   edit: role !== "foralder",
   private: role !== "foralder",
@@ -38,6 +42,9 @@ export function roleFromClaims(roles: unknown): Role {
   if (r.includes("ledare")) return "ledare";
   return "foralder";
 }
+
+/** Har den inloggade approllen Admin? */
+export const adminFromClaims = (roles: unknown) => (Array.isArray(roles) ? roles : []).some((x) => String(x).toLowerCase() === "admin");
 
 /** Tar bort det rollen inte får se redan när datan laddas, så att det inte kan synas någonstans i appen. */
 export function redact(players: Player[], p: Perms): Player[] {

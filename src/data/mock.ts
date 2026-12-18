@@ -1,3 +1,4 @@
+import { LIST_SPECS } from "../listSetup";
 import type { Callup, CupClub, FieldValues, ListColumn, Match, Opponent, OtherCup, Player, Position, Presence } from "../types";
 import type { DataSource } from "./source";
 import { CONTRACT_VERSION } from "../contract";
@@ -164,8 +165,19 @@ const PRESENCE: Presence[] = [
   { id: "u4", name: "Mikael Holm", email: "mikael.holm@example.com", lastSeen: minutesAgo(25) },
 ];
 
+/** Testdata för Admin-sidan: Cuper finns, Närvaro saknas och Matcher saknar Typ. */
+const mockColumns: Record<string, string[]> = {
+  Cuper: LIST_SPECS[0].columns.map((c) => c.display),
+  Matcher: ["Lag"],
+};
+
 export const mockSource: DataSource = {
   kind: "mock",
+  setupStatus: () => delay(LIST_SPECS.map((spec) => {
+    const missing = spec.columns.filter((c) => !(mockColumns[spec.name] ?? []).includes(c.display)).map((c) => c.display);
+    return { name: spec.name, exists: spec.name in mockColumns, missing, settingsUrl: spec.name in mockColumns ? "#" : undefined };
+  })),
+  setupList: (name) => { mockColumns[name] = LIST_SPECS.find((s) => s.name === name)!.columns.map((c) => c.display); return delay(undefined); },
   listPlayers: () => delay(players),
   async savePlayer(p) {
     const i = players.findIndex((x) => x.id === p.id);
