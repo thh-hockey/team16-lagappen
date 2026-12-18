@@ -607,9 +607,9 @@ export function resolveImage(url: string): Promise<string | undefined> {
  * Mejl som inte redan är byggda med mejlmallen (mailLayout) läggs in i den – med `kicker` som liten text i
  * sidhuvudet (t.ex. "Kallelse").
  */
-export async function sendMail(to: string[], subject: string, html: string, visible = false, kicker = "", images: InlineImage[] = []) {
+/** `from`: brevlådan som mejlet skickas från, t.ex. config.cupMailFrom för cupens mejl. */
+export async function sendMail(to: string[], subject: string, html: string, visible = false, kicker = "", images: InlineImage[] = [], from = config.mailFrom) {
   const recipients = to.map((address) => ({ emailAddress: { address } }));
-  const from = config.mailFrom;
   const content = html.includes("data-thh-mail") ? html : mailLayout({ kicker, blocks: [{ html }] });
   // Bilder från public/ som mejlet hänvisar till med cid:, plus de som skickas med (t.ex. en Swish-QR-kod).
   const files = (await Promise.all(Object.entries(MAIL_IMAGES)

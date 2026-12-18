@@ -12,6 +12,8 @@ export const config = {
    * "Skicka som" på brevlådan och att appen har behörigheten Mail.Send.Shared. Tomt = från den inloggade.
    */
   mailFrom: (import.meta.env.VITE_MAIL_FROM as string | undefined) ?? "lagkontrakt@thhteam16.onmicrosoft.com",
+  /** Cupens brevlåda: mejl till föreningarna i vår cup (Mejla föreningarna, påminnelse om betalning). Samma krav som ovan. */
+  cupMailFrom: (import.meta.env.VITE_CUP_MAIL_FROM as string | undefined) ?? "thhteam16cup@thhteam16.onmicrosoft.com",
   /**
    * Cup-appens datafil (grupper, spelschema, luncher). Lagappen läser den – ändrar den aldrig –
    * så att båda apparna alltid visar samma sak.

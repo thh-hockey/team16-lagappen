@@ -436,7 +436,7 @@ function MailClubs({ clubs, onClose }: { clubs: CupClub[]; onClose: () => void }
     setStatus("Skickar…");
     try {
       const html = `<div style="font:15px/1.5 Arial,sans-serif;white-space:pre-wrap">${body.replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[ch]!)}</div>`;
-      if (!useMockData) await sendMail(to, subject, html, false, CUP_NAME);
+      if (!useMockData) await sendMail(to, subject, html, false, CUP_NAME, [], config.cupMailFrom);
       setStatus(useMockData ? `Testdata – inget mejl skickat (${to.length} mottagare).` : `✓ Skickat till ${to.length} föreningar (dold kopia).`);
     } catch (e) { setStatus("Kunde inte skicka: " + (e as Error).message); }
   };
@@ -449,7 +449,7 @@ function MailClubs({ clubs, onClose }: { clubs: CupClub[]; onClose: () => void }
           <button className={`chip${who === "alla" ? " on" : ""}`} onClick={() => setWho("alla")}>Alla</button>
           <button className={`chip${who === "obetalt" ? " on" : ""}`} onClick={() => { setWho("obetalt"); setSubject(`${CUP_NAME} – påminnelse om betalning`); }}>Ej betalat</button>
         </div>
-        <p className="muted">{to.length} mottagare som dold kopia{config.mailFrom && `, skickas från ${config.mailFrom}`}.</p>
+        <p className="muted">{to.length} mottagare som dold kopia{config.cupMailFrom && `, skickas från ${config.cupMailFrom}`}.</p>
         <label>Ämne<input value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
         <label>Meddelande<textarea rows={8} value={body} onChange={(e) => setBody(e.target.value)} /></label>
         {status && <p>{status}</p>}
