@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PlayerCard } from "../components/PlayerCard";
 import { data } from "../data";
 import { sendMail } from "../data/graph";
@@ -30,6 +30,22 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
   const [canSaveTeams, setCanSaveTeams] = useState(true);
 
   useEffect(() => { data.matchColumns().then((c) => setCanSaveTeams(c.team)); }, []);
+
+  // Dra och släpp: spelaren som dras hålls här, inte som text. Släpps text som webbläsaren inte tar hand om
+  // tolkar Safari (iPhone) den som en adress och lämnar appen – därför stoppas standardbeteendet överallt.
+  const dragged = useRef<string | null>(null);
+  useEffect(() => {
+    const stop = (e: DragEvent) => { if (dragged.current) e.preventDefault(); };
+    const end = () => { dragged.current = null; };
+    window.addEventListener("dragover", stop);
+    window.addEventListener("drop", stop);
+    window.addEventListener("dragend", end);
+    return () => {
+      window.removeEventListener("dragover", stop);
+      window.removeEventListener("drop", stop);
+      window.removeEventListener("dragend", end);
+    };
+  }, []);
 
   useEffect(() => {
     data.listCallups(match.id).then((cs) => {
@@ -128,8 +144,14 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
             <div
               key={col}
               className={`lane${team ? ` team ${levelClass(team.level)}` : ""}${col === OUT ? " out" : ""}${picked ? " target" : ""}`}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => move(e.dataTransfer.getData("text/plain"), col)}
+              onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; }}
+              onDrop={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const id = dragged.current;
+                dragged.current = null;
+                if (id) move(id, col);
+              }}
               onClick={() => picked && move(picked, col)}
             >
               <header>
@@ -164,7 +186,11 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
                   <div
                     key={p.id}
                     draggable
-                    onDragStart={(e) => e.dataTransfer.setData("text/plain", p.id)}
+                    onDragStart={(e) => {
+                      dragged.current = p.id;
+                      e.dataTransfer.effectAllowed = "move";
+                      e.dataTransfer.setData("application/x-thh-spelare", p.id);
+                    }}
                     onClick={(e) => { e.stopPropagation(); setPicked(picked === p.id ? null : p.id); }}
                     className={picked === p.id ? "picked" : ""}
                   >
