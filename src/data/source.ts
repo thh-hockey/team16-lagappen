@@ -1,4 +1,4 @@
-import type { Callup, CupClub, FieldValues, ListColumn, Match, Opponent, OtherCup, Player } from "../types";
+import type { Callup, CupClub, FieldValues, ListColumn, Match, Opponent, OtherCup, Player, Presence } from "../types";
 
 /** Listan finns inte i SharePoint än. */
 export class ListMissingError extends Error {
@@ -36,6 +36,12 @@ export interface DataSource {
   /** Sparar en cup ("new" = ny) och returnerar id. */
   saveCup(c: OtherCup): Promise<string>;
   deleteCup(id: string): Promise<void>;
+  /** Talar om att den inloggade har appen öppen (uppdaterar sin rad i "Närvaro"). */
+  heartbeat(): Promise<void>;
+  /** Alla rader i "Närvaro" – vem som är aktiv avgörs av lastSeen. Kastar ListMissingError om listan saknas. */
+  listPresence(): Promise<Presence[]>;
+  /** Profilbild (objekt-URL) för en användare i Entra, eller undefined om bild saknas. */
+  userPhoto(userId: string): Promise<string | undefined>;
   matchColumns(): Promise<{ team: boolean; kind: boolean }>;
   listCallups(matchId: string): Promise<Callup[]>;
   /** Alla rader i Matcher – underlag för statistiken (kallad, spelat, tackat nej). */

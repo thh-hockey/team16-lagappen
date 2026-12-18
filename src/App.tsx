@@ -5,6 +5,7 @@ import { data } from "./data";
 import { PermsContext, permsFor, redact, ROLE_LABEL, roleFromClaims, type Role } from "./roles";
 import type { Match, Opponent, OtherCup, Player } from "./types";
 import { cupMatch } from "./otherCups";
+import { PresenceBar } from "./components/PresenceBar";
 import { Cup, type CupView } from "./views/Cup";
 import { Home } from "./views/Home";
 import { Matches } from "./views/Matches";
@@ -104,6 +105,7 @@ export default function App() {
           {perms.private && <button className={tab === "statistik" ? "on" : ""} onClick={() => go("statistik")}>Statistik</button>}
           {perms.private && <button className={tab === "cup" ? "on" : ""} onClick={() => go("cup")}>Cup</button>}
         </nav>
+        {perms.private && !login && players.length > 0 && <PresenceBar />}
         {useMockData ? (
           <label className="role-pill" title="Bara med testdata: prova hur appen ser ut för olika roller">
             Roll{" "}

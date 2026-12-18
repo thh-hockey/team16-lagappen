@@ -78,6 +78,12 @@ export function currentUser(): { name: string; email: string } | null {
   return account ? { name: account.name ?? account.username, email: account.username } : null;
 }
 
+/** Den inloggades id i Entra (oid) – används för närvaro och profilbild. */
+export function currentUserId(): string | undefined {
+  const account = pca?.getActiveAccount() ?? pca?.getAllAccounts()[0];
+  return (account?.idTokenClaims?.oid as string | undefined) ?? account?.localAccountId;
+}
+
 /** Approllerna (Isledare/Ledare/Foralder) i den inloggades ID-token. */
 export function tokenRoles(): unknown {
   const account = pca?.getActiveAccount() ?? pca?.getAllAccounts()[0];

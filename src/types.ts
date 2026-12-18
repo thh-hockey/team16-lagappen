@@ -152,3 +152,15 @@ export interface OtherCup {
   paid: boolean;
   notes?: string;
 }
+
+/** Någon som har appen öppen just nu (listan "Närvaro"). */
+export interface Presence {
+  /** Användarens id i Entra. */
+  id: string;
+  name: string;
+  email: string;
+  /** ISO-tid då appen senast hörde av sig. */
+  lastSeen: string;
+  /** Den inloggade själv. */
+  me?: boolean;
+}

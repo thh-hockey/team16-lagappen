@@ -593,6 +593,30 @@ a.btn { display: inline-block; text-decoration: none; }
   .seg button { padding: 9px 10px 8px; letter-spacing: .08em; }
   .ocups-setup td:nth-child(3), .ocups-setup th:nth-child(3) { display: none; }
 }
+/* Inne nu – runda profilbilder i toppen, som i Microsoft 365 */
+.presence { margin-left: auto; display: flex; align-items: center; padding: 0 0 0 8px; border: 0; background: none; cursor: pointer; }
+.presence + .role-pill, .presence + .pill { margin-left: 0; }
+.presence-item, .presence .more { position: relative; margin-left: -8px; }
+.presence-item:nth-child(1) { z-index: 4; } .presence-item:nth-child(2) { z-index: 3; } .presence-item:nth-child(3) { z-index: 2; }
+.presence-item:hover { z-index: 6; }
+.presence .avatar-dot { display: none; }
+.avatar { position: relative; display: inline-grid; place-items: center; border-radius: 50%; color: #fff; font-family: var(--sans); font-weight: 700; letter-spacing: .02em; box-shadow: 0 0 0 2px #000; flex: none; }
+.top .avatar img, .avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.avatar-dot { position: absolute; right: -1px; bottom: -1px; width: 28%; height: 28%; min-width: 8px; min-height: 8px; border-radius: 50%; background: #4cc27a; box-shadow: 0 0 0 2px #000; }
+.avatar.more { width: 30px; height: 30px; background: #2a2f37; font-size: 11px; }
+.presence [data-tip]:hover::after {
+  content: attr(data-tip); position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; white-space: pre; pointer-events: none;
+  background: #fff; color: #111; font: 500 12px/1.4 var(--sans); letter-spacing: 0; text-transform: none; padding: 5px 8px; border-radius: 4px; box-shadow: 0 4px 14px #0008;
+}
+.top:has(.presence [data-tip]:hover) { overflow: visible; }
+.presence-pop { position: fixed; z-index: 50; width: min(320px, calc(100vw - 16px)); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; box-shadow: 0 12px 30px #000a; }
+.presence-pop ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+.presence-pop li { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.presence-pop li > span:last-child { display: grid; min-width: 0; }
+.presence-pop b { font-size: 14px; }
+.presence-pop b small { color: var(--muted); font-weight: 500; }
+.presence-pop a { color: var(--gold-light); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 520px) { .presence { order: 2; } }
 .print-area { display: none; }
 @media print {
   @page { margin: 12mm; }
