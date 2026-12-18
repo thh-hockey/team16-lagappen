@@ -16,10 +16,38 @@ export const config = {
    * Cup-appens datafil (grupper, spelschema, luncher). Lagappen läser den – ändrar den aldrig –
    * så att båda apparna alltid visar samma sak.
    */
+  /**
+   * Vår cup: avgifterna (samma som anmälningsflödet i Power Automate räknar med) och betaluppgifterna som
+   * skickas i påminnelsen om betalning.
+   */
+  cupPayment: {
+    /** Lagavgift efter antal lag. */
+    teamFee: { 1: 2500, 2: 4500, 3: 6500 } as Record<number, number>,
+    perPlayer: 200,
+    /** Per ledare utöver de som ingår (freeLeadersPerTeam per lag). */
+    perExtraLeader: 200,
+    freeLeadersPerTeam: 2,
+    /** Vi själva (arrangören) betalar ingen avgift och räknas inte med i ekonomin eller påminnelserna. */
+    hostClub: /^(thh\b|tyresö hanviken|hanviken)/i,
+    /**
+     * Betaluppgifterna ligger inte i koden (repot är publikt) utan i GitHub-variablerna VITE_CUP_SWISH,
+     * VITE_CUP_CLEARING och VITE_CUP_ACCOUNT (eller .env.local). Saknas de utelämnas delen i mejlet.
+     */
+    swish: (import.meta.env.VITE_CUP_SWISH as string | undefined)?.replace(/\D/g, "") ?? "",
+    clearing: (import.meta.env.VITE_CUP_CLEARING as string | undefined)?.trim() ?? "",
+    account: (import.meta.env.VITE_CUP_ACCOUNT as string | undefined)?.trim() ?? "",
+  },
   cupAppData: (import.meta.env.VITE_CUP_DATA as string | undefined) ?? "https://raw.githubusercontent.com/claessoderstrom/thhteam16cup/main/data.js",
 };
 
 export const useMockData = !config.clientId || import.meta.env.VITE_USE_MOCK === "1";
+
+// Testdata: påhittade betaluppgifter så att påminnelsemejlet kan förhandsvisas.
+if (useMockData) {
+  config.cupPayment.swish ||= "1230000000";
+  config.cupPayment.clearing ||= "1234-5";
+  config.cupPayment.account ||= "000 000 000-0";
+}
 
 /**
  * SharePoint-listorna och deras interna kolumnnamn, avstämda mot exporten av Power Appen "Team16app"

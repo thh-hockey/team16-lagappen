@@ -658,3 +658,45 @@ a.btn { display: inline-block; text-decoration: none; }
 .admin-cols li.missing { color: #ff8c9f; border-color: rgba(228, 0, 43, .5); }
 .admin-manual { color: var(--gold-light); font-size: 13px !important; }
 .admin-manual a { color: inherit; }
+
+/* Påminnelse om betalning (vår cup) */
+.modal-body.pay-reminder { width: min(760px, 100%); max-height: calc(100dvh - 32px); overflow: auto; }
+.pay-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pay-list li { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.pay-list li.on { border-color: var(--gold); }
+.pay-list li button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; padding: 2px 0; }
+.pay-list li span { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.pay-list li em { font-style: normal; font-weight: 700; color: var(--gold-light); white-space: nowrap; }
+.pay-preview { width: 100%; height: 60vh; border: 0; border-radius: 10px; background: #eef3f7; }
+
+/* Vår cup: avgift och ekonomi */
+.cup-club dd.fee b { color: #ff8c9f; }
+.cup-club dd.fee.paid b { color: #4cc27a; }
+.cup-club dd.fee small { color: var(--muted); font-size: 12px; }
+.fin-progress { margin-bottom: 12px; }
+.fin-progress p { margin: 8px 0 0; font-size: 14px; }
+.fin-bar { height: 12px; border-radius: 999px; background: rgba(228, 0, 43, .25); overflow: hidden; }
+.fin-bar i { display: block; height: 100%; background: #4cc27a; border-radius: 999px; }
+button.link { background: none; border: 0; padding: 0; color: var(--gold-light); font: inherit; text-decoration: underline; cursor: pointer; }
+.fin-parts { margin-bottom: 16px; }
+.fin-parts dl { margin: 6px 0 0; display: grid; gap: 4px; font-size: 15px; }
+.fin-parts dl div { display: grid; grid-template-columns: 140px 1fr; gap: 8px; }
+.fin-parts dt { color: var(--muted); }
+.fin-parts dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fin-parts small, .fin-table small { color: var(--muted); font-weight: 400; }
+.fin-warn { margin: 10px 0 0; color: var(--gold-light); font-size: 13px; }
+.fin-table-wrap { overflow-x: auto; }
+.fin-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.fin-table th, .fin-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.fin-table th { font: 700 10px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.fin-table .num { text-align: right; }
+.fin-table tbody tr:not(.paid) .num { color: #ff8c9f; font-weight: 700; }
+.fin-table tbody tr.paid .num { color: #4cc27a; }
+.fin-table tfoot td { color: var(--muted); border-bottom: 0; padding-top: 6px; padding-bottom: 6px; }
+.fin-table tfoot .num { color: inherit; font-weight: 700; }
+.fin-table tfoot tr.sum td { color: #fff; font-weight: 700; border-top: 2px solid var(--gold); font-size: 15px; }
+@media (max-width: 520px) {
+  .fin-table th:nth-child(2), .fin-table td:nth-child(2), .fin-table th:nth-child(4), .fin-table td:nth-child(4) { display: none; }
+  .fin-table th, .fin-table td { padding: 8px 6px; }
+}
+.fin-note { margin: 10px 0 0; font-size: 13px; }

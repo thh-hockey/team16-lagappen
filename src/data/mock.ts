@@ -127,7 +127,7 @@ const applyFields = (p: Player, f: FieldValues): Player => {
 // Knivsta har avsiktligt fel antal spelare så att synk-kontrollen syns i testläget.
 const LM = "Lätt/Medel", SV = "Svår";
 const CUP: [string, string[], number, boolean, string?][] = [
-  ["THH", [LM, LM, SV], 20, true],
+  ["THH", [LM, LM, SV], 20, false],
   ["Väsby Hockey", [LM, LM], 15, true, "Nötter"],
   ["Vallentuna Hockey", [LM, LM], 16, false],
   ["FOC Farsta", [LM], 9, true],
@@ -140,7 +140,7 @@ const CUP: [string, string[], number, boolean, string?][] = [
 let cupClubs: CupClub[] = CUP.map(([name, levels, players, paid, allergies], i) => ({
   id: `c${i + 1}`, name, teamCount: levels.length, levels, paid, allergies,
   players: String(players), leaders: String(2 + (i % 2)),
-  contact: `Kontakt ${i + 1}`, email: `cup.${i + 1}@example.com`,
+  contact: `${["Anna", "Mats", "Lena", "Johan", "Karin", "Erik", "Sofia", "Peter", "Maria", "Anders"][i % 10]} Exempel`, email: `cup.${i + 1}@example.com`,
 }));
 
 // Andra cuper – påhittade, med datum räknade från idag så att testläget alltid ser aktuellt ut.

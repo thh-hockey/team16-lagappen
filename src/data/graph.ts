@@ -5,6 +5,7 @@ import { CUP_STATUSES } from "../types";
 import { ListMissingError } from "./source";
 import { columnDefinition, hasColumn, LIST_SPECS, type ListStatus } from "../listSetup";
 import { LOGO_CID, mailLayout } from "../mailLayout";
+import { CUP_ICON_CID, CUP_LOGO_CID } from "../cupMail";
 import type { DataSource } from "./source";
 
 // SharePoint-listorna via Microsoft Graph:
@@ -606,16 +607,20 @@ export function resolveImage(url: string): Promise<string | undefined> {
  * Mejl som inte redan är byggda med mejlmallen (mailLayout) läggs in i den – med `kicker` som liten text i
  * sidhuvudet (t.ex. "Kallelse").
  */
-export async function sendMail(to: string[], subject: string, html: string, visible = false, kicker = "") {
+export async function sendMail(to: string[], subject: string, html: string, visible = false, kicker = "", images: InlineImage[] = []) {
   const recipients = to.map((address) => ({ emailAddress: { address } }));
   const from = config.mailFrom;
   const content = html.includes("data-thh-mail") ? html : mailLayout({ kicker, blocks: [{ html }] });
-  const logo = content.includes(`cid:${LOGO_CID}`) ? await mailLogo() : null;
+  // Bilder från public/ som mejlet hänvisar till med cid:, plus de som skickas med (t.ex. en Swish-QR-kod).
+  const files = (await Promise.all(Object.entries(MAIL_IMAGES)
+    .filter(([cid]) => content.includes(`cid:${cid}`))
+    .map(([cid, file]) => publicImage(cid, file)))).filter((x) => !!x);
+  const attachments = [...files, ...images.map((i) => inline(i.cid, i.name, i.base64))];
   const message = {
     subject,
     body: { contentType: "HTML", content },
     ...(visible ? { toRecipients: recipients } : { bccRecipients: recipients }),
-    ...(logo ? { attachments: [logo] } : {}),
+    ...(attachments.length ? { attachments } : {}),
   };
   const send = (saveToSentItems: boolean) => graph(from ? `/users/${encodeURIComponent(from)}/sendMail` : `/me/sendMail`, {
     method: "POST",
@@ -645,19 +650,30 @@ export async function sendMail(to: string[], subject: string, html: string, visi
   }
 }
 
-/** Klubbmärket som inbäddad bild (cid) – visas direkt i Gmail, Yahoo och Outlook utan "visa bilder". */
-let mailLogoCache: Promise<Record<string, unknown> | null> | null = null;
-const mailLogo = () => (mailLogoCache ??= (async () => {
-  const res = await fetch(`${import.meta.env.BASE_URL}mail-logo.png`);
-  if (!res.ok) return null;
-  const bytes = new Uint8Array(await res.arrayBuffer());
-  let bin = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return {
-    "@odata.type": "#microsoft.graph.fileAttachment",
-    name: "thh-team-16.png", contentType: "image/png", contentBytes: btoa(bin), isInline: true, contentId: LOGO_CID,
-  };
-})().catch(() => null));
+/** En inbäddad bild (cid) i mejlet. */
+export interface InlineImage { cid: string; name: string; base64: string }
+
+/** Bilder i public/ som mejlen kan hänvisa till (cid → fil). Visas direkt utan "visa bilder". */
+const MAIL_IMAGES: Record<string, string> = {
+  [LOGO_CID]: "mail-logo.png",
+  [CUP_ICON_CID]: "mail-cup-icon.png",
+  [CUP_LOGO_CID]: "mail-cup-logo.png",
+};
+const inline = (cid: string, name: string, base64: string) => ({
+  "@odata.type": "#microsoft.graph.fileAttachment", name, contentType: "image/png", contentBytes: base64, isInline: true, contentId: cid,
+});
+const mailImageCache = new Map<string, Promise<Record<string, unknown> | null>>();
+const publicImage = (cid: string, file: string) => {
+  if (!mailImageCache.has(cid)) mailImageCache.set(cid, (async () => {
+    const res = await fetch(`${import.meta.env.BASE_URL}${file}`);
+    if (!res.ok) return null;
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return inline(cid, cid === LOGO_CID ? "thh-team-16.png" : file, btoa(bin));
+  })().catch(() => null));
+  return mailImageCache.get(cid)!;
+};
 
 /** Förklarar varför Exchange inte hittar något när mejlet ska skickas från lagets brevlåda. */
 async function diagnoseSender(from: string): Promise<string> {

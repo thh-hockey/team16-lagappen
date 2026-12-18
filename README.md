@@ -141,6 +141,14 @@ Listan **Cuper** skapas för hand på samma webbplats som spelarlistan. Appen hi
 | Betalat | Ja/Nej |
 | Anteckningar | Flera rader text |
 
+## Vår cup – avgifter och påminnelse om betalning
+
+Under **Cup → THH Team 16 Cup** syns avgiften på varje förening och fliken **Ekonomi** visar totalt, inbetalt och kvar att få in. Avgiften räknas som i anmälningsflödet (`config.cupPayment`): lagavgift efter antal lag, per spelare och per ledare utöver två per lag. Vi själva (THH) är arrangör och räknas inte med.
+
+Knappen **Skicka påminnelse om betalning** skickar ett personligt mejl per förening som inte har betalat, i samma stil som välkomstmejlet, med belopp, Swish-QR-kod (belopp och meddelande förifyllda) och kontonummer. **Testmejl till mig** skickar en förenings mejl till den inloggade först.
+
+Betaluppgifterna ligger inte i koden. Lägg in dem under *Settings → Secrets and variables → Actions → Variables*: `VITE_CUP_SWISH` (Swishnummer), `VITE_CUP_CLEARING` och `VITE_CUP_ACCOUNT`, och publicera igen. Saknas de utelämnas den delen i mejlet. De hamnar i den publicerade appen, men inte i repot.
+
 ## Admin – skapa listor
 
 Sidan **Admin** syns bara för den som har approllen **Admin** (Entra → Appregistreringar → Approller, tilldelas under Företagsprogram → Användare och grupper). Den visar vilka listor och kolumner appen behöver (Cuper, Närvaro och kolumnerna Lag och Typ i Matcher) och skapar det som saknas med ett klick. Definitionerna finns i `src/listSetup.ts` – nya listor läggs till där.

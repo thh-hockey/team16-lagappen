@@ -2,6 +2,7 @@
 # vid varje push till main, och varje morgon så att A-lagets matcher och tabell på startsidan är aktuella. Bygger också Teams-paketet, som laddas ner under körningens "Artifacts".
 # Variabler i GitHub (Settings → Secrets and variables → Actions → Variables):
 #   VITE_TENANT_ID, VITE_CLIENT_ID, VITE_SP_SITE – samma värden som i .env.local (inga hemligheter)
+#   VITE_CUP_SWISH, VITE_CUP_CLEARING, VITE_CUP_ACCOUNT – betaluppgifterna i påminnelsen om cupavgiften
 name: Publicera på GitHub Pages
 
 on:
@@ -41,6 +42,9 @@ jobs:
           VITE_TENANT_ID: ${{ vars.VITE_TENANT_ID }}
           VITE_CLIENT_ID: ${{ vars.VITE_CLIENT_ID }}
           VITE_SP_SITE: ${{ vars.VITE_SP_SITE }}
+          VITE_CUP_SWISH: ${{ vars.VITE_CUP_SWISH }}
+          VITE_CUP_CLEARING: ${{ vars.VITE_CUP_CLEARING }}
+          VITE_CUP_ACCOUNT: ${{ vars.VITE_CUP_ACCOUNT }}
 
       - id: pages
         uses: actions/configure-pages@v6
