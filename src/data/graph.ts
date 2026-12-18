@@ -622,9 +622,26 @@ export async function sendMail(to: string[], subject: string, html: string, visi
       throw new Error(`${from} hittades inte som brevlåda. Kontrollera att adressen är en användare eller delad brevlåda (inte en grupp).${detail}`);
     }
     if (/ErrorItemNotFound|Graph 404/i.test(m)) {
-      throw new Error(`Mejlet kunde inte skickas från ${from}. Du behöver "Skicka som" och gärna "Fullständig åtkomst" på lagets brevlåda (Exchange admin center), och appen behörigheten Mail.Send.Shared. Ändringar i Exchange kan ta upp till en timme.${detail}`);
+      throw new Error(`Mejlet kunde inte skickas från ${from}. ${await diagnoseSender(from)}${detail}`);
     }
     throw new Error(m);
+  }
+}
+
+/** Förklarar varför Exchange inte hittar något när mejlet ska skickas från lagets brevlåda. */
+async function diagnoseSender(from: string): Promise<string> {
+  try {
+    const me = await graph<{ userPrincipalName: string; mail?: string; userType?: string; assignedPlans?: { service: string; capabilityStatus: string }[] }>(
+      "/me?$select=userPrincipalName,mail,userType,assignedPlans");
+    const who = me.userPrincipalName;
+    const exchange = (me.assignedPlans ?? []).some((p) => p.service.toLowerCase() === "exchange" && p.capabilityStatus === "Enabled");
+    const self = [me.userPrincipalName, me.mail].some((x) => x?.toLowerCase() === from.toLowerCase());
+    if (self && !exchange) return `Du är inloggad som ${who}, som är samma konto som lagets brevlåda – och kontot har ingen Exchange Online-licens, så det finns ingen brevlåda att skicka från. Ge kontot en licens med Exchange, eller gör lagets adress till en delad brevlåda.`;
+    if (me.userType === "Guest") return `Du är inloggad som gäst (${who}). Gäster har ingen brevlåda i lagets tenant och kan inte skicka från lagets brevlåda.`;
+    if (!exchange) return `Ditt konto ${who} har ingen Exchange Online-licens. För att skicka från lagets brevlåda behöver den inloggade själv ha en brevlåda.`;
+    return `Ditt konto ${who} har en brevlåda, så det som saknas är troligen behörigheten "Skicka som" (och gärna "Fullständig åtkomst") på ${from} i Exchange admin center, eller att ${from} inte har någon brevlåda. Ändringar i Exchange kan ta upp till en timme.`;
+  } catch {
+    return `Du behöver "Skicka som" och gärna "Fullständig åtkomst" på lagets brevlåda (Exchange admin center). Ändringar i Exchange kan ta upp till en timme.`;
   }
 }
 
