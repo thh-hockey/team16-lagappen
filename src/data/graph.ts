@@ -22,7 +22,9 @@ async function graph<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Prefer: "HonorNonIndexedQueriesWarningMayFailRandomly", ...init.headers },
   });
   if (!res.ok) throw new Error(`Graph ${res.status}: ${await res.text()}`);
-  return res.status === 204 ? (undefined as T) : res.json();
+  // sendMail svarar 202 utan innehåll – tolka bara JSON när det finns något att tolka.
+  const text = res.status === 204 ? "" : await res.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 async function site() {
