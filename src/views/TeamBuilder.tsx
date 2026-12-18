@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { PlayerCard } from "../components/PlayerCard";
 import { round1 } from "../format";
 import { data } from "../data";
+import { usePerms } from "../roles";
 import { sendMail } from "../data/graph";
 import { useMockData } from "../config";
 import { HARD_TEAM_SIZE, averageLevel, balanceTeams, parseTeam, splitByLevel, teamLabel } from "../teamBalance";
@@ -23,6 +24,9 @@ const defaultTeams = (m: Match): Team[] => (isEvent(m.kind) ? [newTeam("Svår"),
 const levelClass = (l: TeamLevel) => (l === "Svår" ? "level-hard" : l ? "level-easy" : "level-none");
 
 export function TeamBuilder({ match, players, onBack }: { match: Match; players: Player[]; onBack: () => void }) {
+  const perms = usePerms();
+  /** Föräldrar ser bara lagindelningen. */
+  const ro = !perms.edit;
   const active = useMemo(() => players.filter((p) => p.active), [players]);
   const [teams, setTeams] = useState<Team[]>(() => defaultTeams(match));
   const [where, setWhere] = useState<Record<string, string>>({});
@@ -106,7 +110,7 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
     setSaving("sparat");
   };
 
-  const lanes = [...teams.map((t) => t.key), POOL, OUT];
+  const lanes = ro ? teams.map((t) => t.key).filter((k) => inCol(k).length) : [...teams.map((t) => t.key), POOL, OUT];
   const hasLevels = teams.some((t) => t.level);
 
   return (
@@ -115,6 +119,9 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
         <button className="btn ghost" onClick={onBack}>← Matcher</button>
         <h2>{match.title} <small>{match.kind} · {new Date(match.date).toLocaleDateString("sv-SE", { weekday: "long", day: "numeric", month: "long" })}</small></h2>
       </div>
+      {ro ? (
+        <p className="hint">{lanes.length ? "Lagindelningen för matchen." : "Inget lag uttaget än."}</p>
+      ) : (<>
       <div className="toolbar">
         <span className="muted">Lägg till lag:</span>
         {TEAM_LEVELS.map((l) => (
@@ -122,7 +129,7 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
         ))}
         {!isEvent(match.kind) && <button className="btn" onClick={() => addTeam("")}>+ Lag</button>}
         <button className="btn" onClick={() => autoSplit(false)} title="Lika starka lag, oavsett lagens nivå.">Fördela jämnt</button>
-        {hasLevels && (
+        {hasLevels && perms.levels && (
           <button className="btn" onClick={() => autoSplit(true)} title={`Svår-lag: de ${HARD_TEAM_SIZE} bästa inkl. bästa målvakten. Övriga lag: jämn fördelning.`}>
             Fördela efter nivå
           </button>
@@ -139,10 +146,11 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
         </p>
       )}
       <p className="muted hint">
-        {hasLevels && `"Fördela jämnt" gör lika starka lag. "Fördela efter nivå" lägger de ${HARD_TEAM_SIZE} bästa (inkl. målvakt) i Svår och resten i Lätt/Mellan. `}
+        {hasLevels && perms.levels && `"Fördela jämnt" gör lika starka lag. "Fördela efter nivå" lägger de ${HARD_TEAM_SIZE} bästa (inkl. målvakt) i Svår och resten i Lätt/Mellan. `}
         Har en kallad spelare tackat nej? Tryck på <b>Nej</b> på kortet – det räknas fortfarande som en kallelse i statistiken.
         Flytta en spelare: dra kortet – eller tryck på kortet och välj lag i rutan som dyker upp (enklast i mobilen).
       </p>
+      </>)}
 
       <div className="board" style={{ gridTemplateColumns: `repeat(${lanes.length}, minmax(200px, 1fr))` }}>
         {lanes.map((col) => {
@@ -153,8 +161,8 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
             <div
               key={col}
               className={`lane${team ? ` team ${levelClass(team.level)}` : ""}${col === OUT ? " out" : ""}${picked && colOf(picked) !== col ? " target" : ""}`}
-              onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; }}
-              onDrop={(e) => {
+              onDragOver={ro ? undefined : (e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; }}
+              onDrop={ro ? undefined : (e) => {
                 e.preventDefault();
                 e.stopPropagation();
                 const id = dragged.current;
@@ -167,7 +175,7 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
                 {team ? (
                   <div className="lane-title">
                     <b>Lag {i + 1}</b>
-                    <select
+                    {ro ? (team.level && <span className={`level-tag ${levelClass(team.level)}`}>{team.level}</span>) : <select
                       className={`level-tag ${levelClass(team.level)}`}
                       value={team.level}
                       onClick={(e) => e.stopPropagation()}
@@ -176,8 +184,8 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
                     >
                       {TEAM_LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
                       <option value="">Ingen nivå</option>
-                    </select>
-                    {teams.length > 1 && (
+                    </select>}
+                    {!ro && teams.length > 1 && (
                       <button className="lane-remove" title="Ta bort laget (spelarna hamnar bland ej uttagna)" onClick={(e) => { e.stopPropagation(); removeTeam(team.key); }}>×</button>
                     )}
                   </div>
@@ -188,7 +196,7 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
                   </div>
                 )}
                 <span>{ps.length} st{team && POSITION_ORDER.filter((pos) => ps.some((p) => p.position === pos)).map((pos) => ` · ${pos} ${ps.filter((p) => p.position === pos).length}`).join("")}</span>
-                {team && ps.length > 0 && (
+                {perms.levels && team && ps.length > 0 && (
                   <div className="lane-avg" title="Lagets snittnivå (spelarnas snitt av skridskor, teknik, skott och spelförståelse)">
                     <small>Snitt</small>
                     <b>{round1(averageLevel(ps))}</b>
@@ -200,13 +208,13 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
                 {ps.map((p) => (
                   <div
                     key={p.id}
-                    draggable
-                    onDragStart={(e) => {
+                    draggable={!ro}
+                    onDragStart={ro ? undefined : (e) => {
                       dragged.current = p.id;
                       e.dataTransfer.effectAllowed = "move";
                       e.dataTransfer.setData("application/x-thh-spelare", p.id);
                     }}
-                    onClick={(e) => {
+                    onClick={ro ? undefined : (e) => {
                       e.stopPropagation();
                       // Är en spelare vald och man trycker på ett kort i ett annat lag flyttas den dit;
                       // i samma lag byts valet (eller avmarkeras).
@@ -216,7 +224,7 @@ export function TeamBuilder({ match, players, onBack }: { match: Match; players:
                     className={picked === p.id ? "picked" : ""}
                   >
                     <PlayerCard player={p} compact />
-                    {col !== POOL && (
+                    {!ro && col !== POOL && (
                       <button
                         className={`decline${col === OUT ? " undo" : ""}`}
                         title={col === OUT ? "Ångra – tillbaka till ej kallade" : "Spelaren har tackat nej (räknas som kallelse)"}

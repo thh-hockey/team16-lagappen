@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
-import { getGraphToken, initAuth, needsLogin } from "./auth";
+import { useEffect, useMemo, useState } from "react";
+import { getGraphToken, initAuth, needsLogin, tokenRoles } from "./auth";
 import { useMockData } from "./config";
 import { data } from "./data";
+import { PermsContext, permsFor, redact, ROLE_LABEL, roleFromClaims, type Role } from "./roles";
 import type { Match, Opponent, Player } from "./types";
 import { Home } from "./views/Home";
 import { Matches } from "./views/Matches";
@@ -17,6 +18,9 @@ export default function App() {
     return TABS.includes(h) ? h : "hem";
   });
   const [openId, setOpenId] = useState<string>();
+  // Rollen kommer från approllerna i inloggningen. Med testdata kan man välja roll för att prova.
+  const [role, setRole] = useState<Role>(() => (useMockData ? (localStorage.getItem("thh-roll") as Role | null) ?? "isledare" : "foralder"));
+  const perms = useMemo(() => permsFor(role), [role]);
   const [players, setPlayers] = useState<Player[]>([]);
   const [matches, setMatches] = useState<Match[]>([]);
   const [opponents, setOpponents] = useState<Opponent[]>([]);
@@ -27,6 +31,7 @@ export default function App() {
   const load = async () => {
     try {
       setError("");
+      if (!useMockData) setRole(roleFromClaims(tokenRoles()));
       const [ps, ms, os] = await Promise.all([data.listPlayers(), data.listMatches(), data.listOpponents()]);
       setPlayers(ps);
       setMatches(ms);
@@ -61,6 +66,10 @@ export default function App() {
 
   useEffect(() => { location.hash = tab; }, [tab]);
 
+  const shown = useMemo(() => redact(players, perms), [players, perms]);
+  const visibleTab: Tab = tab === "statistik" && !perms.private ? "hem" : tab;
+  const pickRole = (r: Role) => { localStorage.setItem("thh-roll", r); setRole(r); };
+
   const go = (t: Tab) => { setOpenId(undefined); setTab(t); };
 
   const saveMatch = async (m: Match) => {
@@ -71,6 +80,7 @@ export default function App() {
   };
 
   return (
+    <PermsContext.Provider value={perms}>
     <div className={`shell${inTeams ? " in-teams" : ""}`}>
       <header className="top">
         <button className="brand" onClick={() => go("hem")} title="Till startsidan">
@@ -81,8 +91,16 @@ export default function App() {
           <button className={tab === "hem" ? "on" : ""} onClick={() => go("hem")}>Hem</button>
           <button className={tab === "matcher" ? "on" : ""} onClick={() => go("matcher")}>Matcher</button>
           <button className={tab === "spelare" ? "on" : ""} onClick={() => go("spelare")}>Spelare</button>
-          <button className={tab === "statistik" ? "on" : ""} onClick={() => go("statistik")}>Statistik</button>
+          {perms.private && <button className={tab === "statistik" ? "on" : ""} onClick={() => go("statistik")}>Statistik</button>}
         </nav>
+        {useMockData ? (
+          <label className="role-pill" title="Bara med testdata: prova hur appen ser ut för olika roller">
+            Roll{" "}
+            <select value={role} onChange={(e) => pickRole(e.target.value as Role)}>
+              {(Object.keys(ROLE_LABEL) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+            </select>
+          </label>
+        ) : !login && players.length > 0 && <span className="role-pill" title="Rollen styrs av approllerna i Entra">{ROLE_LABEL[role]}</span>}
         {useMockData && <span className="pill warn" title="Ingen koppling till SharePoint – VITE_CLIENT_ID saknas">Testdata</span>}
       </header>
       <main>
@@ -94,13 +112,14 @@ export default function App() {
           </div>
         ) : (
           <>
-        {tab === "hem" && <Home players={players} matches={matches} onOpenMatch={(m) => { setOpenId(m.id); setTab("matcher"); }} />}
-        {tab === "spelare" && <Players players={players} />}
-        {tab === "statistik" && <Stats players={players} matches={matches} />}
-        {tab === "matcher" && <Matches key={openId ?? ""} matches={matches} players={players} opponents={opponents} onSave={saveMatch} openId={openId} />}
+        {visibleTab === "hem" && <Home players={shown} matches={matches} onOpenMatch={(m) => { setOpenId(m.id); setTab("matcher"); }} />}
+        {visibleTab === "spelare" && <Players players={shown} onChanged={load} />}
+        {visibleTab === "statistik" && <Stats players={shown} matches={matches} />}
+        {visibleTab === "matcher" && <Matches key={openId ?? ""} matches={matches} players={shown} opponents={opponents} onSave={saveMatch} openId={openId} />}
           </>
         )}
       </main>
     </div>
+    </PermsContext.Provider>
   );
 }

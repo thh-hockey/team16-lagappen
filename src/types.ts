@@ -97,3 +97,20 @@ export interface PlayerStats {
   assists: number;
   buddyAwards: number; // "Lagets kompis"
 }
+
+/** En redigerbar kolumn i spelarlistan – läses från listans kolumndefinitioner, så nya kolumner kommer med automatiskt. */
+export interface ListColumn {
+  name: string;
+  label: string;
+  type: "text" | "note" | "number" | "boolean" | "choice" | "date" | "datetime";
+  choices?: string[];
+  /** Valkolumn där man även får skriva eget värde. */
+  freeText?: boolean;
+  required?: boolean;
+  description?: string;
+  /** Var i formuläret: nivåer visas och ändras bara av isledare. */
+  group: "spelare" | "kontakt" | "kontrakt" | "nivaer" | "ovrigt";
+}
+
+/** Råa kolumnvärden för en rad, i formulärets format (datum ÅÅÅÅ-MM-DD, tal som tal, ja/nej som boolean). */
+export type FieldValues = Record<string, string | number | boolean | null>;

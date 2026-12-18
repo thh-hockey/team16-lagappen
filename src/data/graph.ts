@@ -1,6 +1,6 @@
 import { getGraphToken, getTokenSilent } from "../auth";
 import { config, lists } from "../config";
-import type { Callup, Match, Opponent, Player } from "../types";
+import type { FieldValues, ListColumn, Callup, Match, Opponent, Player } from "../types";
 import type { DataSource } from "./source";
 
 // SharePoint-listorna via Microsoft Graph:
@@ -229,6 +229,56 @@ async function adjustCounters(deltas: Map<string, { callups: number; games: numb
   );
 }
 
+// --- Redigering av spelare: formuläret byggs av listans egna kolumner ----------------------------
+
+interface SpColumn {
+  name: string; displayName: string; description?: string; readOnly?: boolean; hidden?: boolean; required?: boolean;
+  text?: { allowMultipleLines?: boolean }; number?: object; currency?: object; boolean?: object;
+  choice?: { choices?: string[]; allowTextEntry?: boolean }; dateTime?: { format?: string };
+}
+/** Systemkolumner och sådant som inte går att ändra via Graph (bild, uppslag, beräknade). */
+const SKIP = new Set(["ContentType", "Attachments", "Edit", "LinkTitle", "LinkTitleNoMenu", "DocIcon", "ItemChildCount", "FolderChildCount", "_ComplianceFlags", "_ComplianceTag", "_ComplianceTagWrittenTime", "_ComplianceTagUserId", "_IsRecord", "AppAuthor", "AppEditor", "ComplianceAssetId", "_ColorTag"]);
+const levelCols = new Set<string>([...P.levels, P.levelSkating, P.levelTechnique, P.levelShooting, P.levelGameSense, P.levelOverall]);
+const groupOf = (c: SpColumn): ListColumn["group"] => {
+  if (levelCols.has(c.name) || /^niv(å|a)/i.test(c.displayName)) return "nivaer";
+  if (/^kontrakt/i.test(c.name) || c.name === P.contractSentTo) return "kontrakt";
+  if (/epost|e-post|mail|telefon|mobil/i.test(`${c.name} ${c.displayName}`)) return "kontakt";
+  if (c.name === P.callupCount || c.name === P.gameCount) return "ovrigt";
+  return "spelare";
+};
+let playerCols: Promise<{ col: ListColumn; sp: SpColumn }[]> | null = null;
+const loadPlayerColumns = () => (playerCols ??= (async () => {
+  const { value } = await graph<{ value: SpColumn[] }>(`/sites/${await site()}/lists/${encodeURIComponent(lists.players.name)}/columns`);
+  return value
+    .filter((c) => !c.readOnly && !c.hidden && !SKIP.has(c.name) && (c.text || c.number || c.currency || c.boolean || c.choice || c.dateTime))
+    .map((c) => {
+      const type: ListColumn["type"] = c.boolean ? "boolean" : c.number || c.currency ? "number" : c.choice ? "choice"
+        : c.dateTime ? (c.dateTime.format === "dateTime" ? "datetime" : "date") : c.text?.allowMultipleLines ? "note" : "text";
+      return {
+        sp: c,
+        col: {
+          name: c.name, label: c.name === "Title" ? "Namn" : c.displayName, type, required: c.required, description: c.description || undefined,
+          choices: c.choice?.choices, freeText: c.choice?.allowTextEntry, group: groupOf(c),
+        },
+      };
+    });
+})().catch((e) => { playerCols = null; throw e; }));
+
+const toFormValue = (v: unknown, type: ListColumn["type"]): string | number | boolean | null => {
+  if (v == null || v === "") return null;
+  if (type === "boolean") return v === true || /^(ja|yes|true|1)$/i.test(String(v));
+  if (type === "number") return num(v) ?? null;
+  if (type === "date") return ymd(v) || null;
+  if (type === "datetime") { const d = new Date(String(v)); return isNaN(+d) ? null : `${d.toLocaleDateString("sv-SE")}T${d.toTimeString().slice(0, 5)}`; }
+  return String(v);
+};
+const toSpValue = (v: FieldValues[string], type: ListColumn["type"]) => {
+  if (v == null || v === "") return null;
+  if (type === "date") return spDate(String(v));
+  if (type === "datetime") return new Date(String(v)).toISOString();
+  return v;
+};
+
 export const graphSource: DataSource = {
   kind: "sharepoint",
   async listPlayers() {
@@ -239,6 +289,19 @@ export const graphSource: DataSource = {
     return players;
   },
   async savePlayer(p) { return { ...p, id: await upsert(lists.players.name, p.id, fromPlayer(p)) }; },
+
+  async playerColumns() { return (await loadPlayerColumns()).map((c) => c.col); },
+
+  async getPlayerFields(id) {
+    const [cols, item] = await Promise.all([loadPlayerColumns(), graph<Item>(`${await listPath(lists.players.name)}/${id}?expand=fields`)]);
+    return Object.fromEntries(cols.map(({ col }) => [col.name, toFormValue(item.fields[col.name], col.type)]));
+  },
+
+  async savePlayerFields(id, fields) {
+    const types = new Map((await loadPlayerColumns()).map(({ col }) => [col.name, col.type]));
+    const out = Object.fromEntries(Object.entries(fields).filter(([k]) => types.has(k)).map(([k, v]) => [k, toSpValue(v, types.get(k)!)]));
+    return upsert(lists.players.name, id, out);
+  },
 
   async listMatches() {
     const [rows, kindCol] = await Promise.all([matchRows(), findKindColumn()]);

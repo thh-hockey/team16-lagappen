@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { data } from "../data";
 import type { Callup, Match, Player } from "../types";
 import { isEvent } from "../types";
+import { usePerms } from "../roles";
 
 /** A-lagets schema – public/a-lag.json, hämtas från swehockey vid bygget (scripts/a-lag.mjs). */
 interface ALagGame { date: string; home: boolean; opponent: string; venue?: string; series?: string; score?: [number, number] }
@@ -19,6 +20,7 @@ const time = (iso: string) => iso.slice(11, 16);
 const seasonStart = (d: Date) => new Date(d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1, 7, 1);
 
 export function Home({ players, matches, onOpenMatch }: { players: Player[]; matches: Match[]; onOpenMatch: (m: Match) => void }) {
+  const perms = usePerms();
   const [today] = useState(() => midnight(new Date()));
   const [aLag, setALag] = useState<ALag | null>(null);
   const [allCallups, setAllCallups] = useState<Callup[] | null>(null);
@@ -114,7 +116,7 @@ export function Home({ players, matches, onOpenMatch }: { players: Player[]; mat
 
         <ALagPanel aLag={aLag} today={today} />
 
-        {(unsigned.length > 0 || noJersey.length > 0 || fewest.length > 0) && (
+        {perms.private && (unsigned.length > 0 || noJersey.length > 0 || fewest.length > 0) && (
           <article className="panel">
             <div className="eyebrow">Att hålla koll på</div>
             <h3>Status i laget</h3>
@@ -146,6 +148,7 @@ export function Home({ players, matches, onOpenMatch }: { players: Player[]; mat
 }
 
 function NextMatch({ match, today, onOpen }: { match?: Match; today: Date; onOpen: (m: Match) => void }) {
+  const perms = usePerms();
   const [callups, setCallups] = useState<{ id: string; list: Callup[] } | null>(null);
   useEffect(() => {
     if (!match) return;
@@ -191,7 +194,7 @@ function NextMatch({ match, today, onOpen }: { match?: Match; today: Date; onOpe
         <p className="hint">Inget lag uttaget än.</p>
       ))}
       {match.notes && <p className="hero-notes">{match.notes}</p>}
-      <button className="btn primary" onClick={() => onOpen(match)}>{list?.length ? "Visa laget →" : "Ta ut lag →"}</button>
+      <button className="btn primary" onClick={() => onOpen(match)}>{list?.length || !perms.edit ? "Visa laget →" : "Ta ut lag →"}</button>
     </article>
   );
 }
