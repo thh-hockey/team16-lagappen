@@ -599,17 +599,32 @@ export function resolveImage(url: string): Promise<string | undefined> {
 export async function sendMail(to: string[], subject: string, html: string, visible = false) {
   const recipients = to.map((address) => ({ emailAddress: { address } }));
   const from = config.mailFrom;
+  const message = { subject, body: { contentType: "HTML", content: html }, ...(visible ? { toRecipients: recipients } : { bccRecipients: recipients }) };
+  const send = (saveToSentItems: boolean) => graph(from ? `/users/${encodeURIComponent(from)}/sendMail` : `/me/sendMail`, {
+    method: "POST",
+    body: JSON.stringify({ message, saveToSentItems }),
+  });
   try {
-    await graph(from ? `/users/${encodeURIComponent(from)}/sendMail` : `/me/sendMail`, {
-      method: "POST",
-      body: JSON.stringify({ message: { subject, body: { contentType: "HTML", content: html }, ...(visible ? { toRecipients: recipients } : { bccRecipients: recipients }) } }),
-    });
+    await send(true);
   } catch (e) {
-    const m = (e as Error).message;
-    if (from && /ErrorSendAsDenied|SendAs|403|AccessDenied|ErrorAccessDenied|ErrorItemNotFound|404/i.test(m)) {
-      throw new Error(`Mejlet kunde inte skickas från ${from}. Du behöver behörigheten "Skicka som" på lagets brevlåda (Exchange admin center), och appen behörigheten Mail.Send.Shared. (${m.slice(0, 160)})`);
+    let m = (e as Error).message;
+    if (!from) throw e;
+    // Med bara "Skicka som" (utan fullständig åtkomst) kan Exchange inte spara i lagbrevlådans Skickat och svarar
+    // ErrorItemNotFound. Skicka då utan att spara en kopia.
+    if (/ErrorItemNotFound/i.test(m)) {
+      try { await send(false); return; } catch (e2) { m = (e2 as Error).message; }
     }
-    throw e;
+    const detail = ` (${m.slice(0, 160)})`;
+    if (/ErrorSendAsDenied|SendAs|AccessDenied|ErrorAccessDenied|Graph 403/i.test(m)) {
+      throw new Error(`Du får inte skicka som ${from}. En administratör behöver ge dig (eller ledargruppen) "Skicka som" på lagets brevlåda i Exchange admin center. Det kan ta upp till en timme innan det gäller.${detail}`);
+    }
+    if (/MailboxNotEnabledForRESTAPI|ResourceNotFound|ErrorInvalidUser|ErrorNonExistentMailbox/i.test(m)) {
+      throw new Error(`${from} hittades inte som brevlåda. Kontrollera att adressen är en användare eller delad brevlåda (inte en grupp).${detail}`);
+    }
+    if (/ErrorItemNotFound|Graph 404/i.test(m)) {
+      throw new Error(`Mejlet kunde inte skickas från ${from}. Du behöver "Skicka som" och gärna "Fullständig åtkomst" på lagets brevlåda (Exchange admin center), och appen behörigheten Mail.Send.Shared. Ändringar i Exchange kan ta upp till en timme.${detail}`);
+    }
+    throw new Error(m);
   }
 }
 
