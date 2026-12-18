@@ -114,3 +114,19 @@ export interface ListColumn {
 
 /** Råa kolumnvärden för en rad, i formulärets format (datum ÅÅÅÅ-MM-DD, tal som tal, ja/nej som boolean). */
 export type FieldValues = Record<string, string | number | boolean | null>;
+
+/** En anmäld förening i vår egen cup (listan "THH Cup", fylls av anmälningsformuläret). */
+export interface CupClub {
+  id: string;
+  name: string;
+  /** Antal anmälda lag (1–3). */
+  teamCount: number;
+  /** Nivå per lag, t.ex. "Svår" – index 0 = Lag 1. */
+  levels: (string | undefined)[];
+  players?: string;
+  leaders?: string;
+  allergies?: string;
+  contact?: string;
+  email?: string;
+  paid: boolean;
+}

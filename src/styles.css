@@ -471,3 +471,82 @@ a.btn { display: inline-block; text-decoration: none; }
 .back-contract { justify-self: start; margin-top: 4px; border: 0; background: none; padding: 0; color: var(--gold-light); font: 700 11px var(--sans); letter-spacing: .06em; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .contract-status small span, .nowrap { white-space: nowrap; }
 @media (max-width: 700px) { .contract-text { max-height: none; padding: 14px 16px; } }
+
+/* Vår cup */
+.cup .toolbar h2 { margin-right: 6px; }
+.cup-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.cup-tiles > div { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; }
+.cup-tiles b { font: 400 30px/1 var(--head); font-variant-numeric: tabular-nums; }
+.cup-tiles span { font: 700 10px/1.8 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
+.cup-tiles small { color: var(--muted); font-size: 12px; }
+.cup-tiles .ok b { color: #4cc27a; }
+.cup-tiles .warn b { color: var(--gold-light); }
+.cup-allergies, .cup-sync { margin-bottom: 16px; }
+.cup-sync ul { margin: 0 0 6px; padding-left: 18px; display: grid; gap: 3px; font-size: 14px; }
+.cup-sync.warn { border-color: var(--gold); }
+.cup-sync.ok h3 { color: #4cc27a; margin: 0; }
+.cup-sync p { margin: 0; font-size: 13px; }
+.cup-allergies ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; font-size: 14px; }
+.cup-clubs { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.cup-club { background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--red); border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; min-width: 0; }
+.cup-club.paid { border-left-color: #4cc27a; }
+.cup-club header { display: flex; align-items: center; gap: 10px; }
+.cup-club h3 { margin: 0; flex: 1; min-width: 0; font: 400 16px/1.2 var(--head); text-transform: uppercase; }
+.paid-btn { border: 2px solid var(--red); background: transparent; color: #ff8c9f; border-radius: 999px; padding: 6px 12px 5px; font: 700 10px var(--sans); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; white-space: nowrap; }
+.paid-btn.on { border-color: #4cc27a; background: #4cc27a; color: #04140a; }
+.cup-teams { display: flex; flex-wrap: wrap; gap: 6px; }
+.cup-team { font: 700 11px/1 var(--sans); padding: 6px 8px; border-radius: 6px; background: var(--soft); border: 1px solid var(--line); display: inline-flex; gap: 6px; align-items: center; }
+.cup-team.hard { border-color: #000; background: #000; color: #fff; }
+.cup-team.easy { border-color: #1f5fbf; }
+.cup-team b { color: var(--gold-light); }
+.cup-club dl { margin: 0; display: grid; gap: 4px; font-size: 14px; }
+.cup-club dl div { display: grid; grid-template-columns: 120px 1fr; gap: 8px; }
+.cup-club dt { color: var(--muted); font-size: 12px; padding-top: 2px; }
+.cup-club dd { margin: 0; overflow-wrap: anywhere; }
+.cup-club a { color: var(--gold-light); }
+.cup-club footer { display: flex; gap: 4px; justify-content: flex-end; }
+.cup-club footer .btn { padding: 6px 10px 5px; font-size: 11px; }
+.cup-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.cup-group { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.cup-group h3 { margin: 0; padding: 10px 14px; font: 400 15px var(--head); text-transform: uppercase; background: #1f5fbf; color: #fff; }
+.cup-group.hard h3 { background: #000; border-bottom: 2px solid var(--gold); }
+.cup-group ol { margin: 0; padding: 10px 14px 12px 34px; display: grid; gap: 4px; font-size: 15px; }
+.cup-group li.thh { color: var(--gold-light); font-weight: 700; }
+.cup-schedule { display: grid; gap: 6px; max-width: 900px; }
+.sch-round { background: var(--card); border: 1px solid var(--line); border-left: 6px solid #1f5fbf; border-radius: 8px; padding: 8px 12px; }
+.sch-round.hard { border-left-color: #000; box-shadow: inset 0 0 0 1px var(--gold); }
+.sch-round h4 { margin: 0 0 4px; font: 700 11px/1.4 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.sch-round h4 span { font: 400 15px var(--head); letter-spacing: 0; color: var(--ink); margin-right: 8px; }
+.sch-round p { margin: 2px 0; font-size: 15px; }
+.sch-round p i { font-style: normal; font: 700 10px var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--gold); margin-right: 6px; }
+.sch-round p small { color: var(--muted); margin-right: 6px; }
+.sch-round p.mine { color: var(--gold-light); font-weight: 700; }
+.sch-break { padding: 7px 12px; border-radius: 8px; background: var(--soft); border: 1px dashed var(--line); font-size: 14px; color: var(--muted); }
+.sch-break span { font: 400 14px var(--head); color: var(--ink); margin-right: 8px; }
+.sch-break.lunch { border-color: var(--gold); color: var(--gold-light); }
+.dim { opacity: .35; }
+.top nav { overflow-x: auto; scrollbar-width: none; }
+.print-area { display: none; }
+@media print {
+  @page { margin: 12mm; }
+  html, body { background: #fff !important; color: #000 !important; overflow: visible !important; }
+  body::before { display: none !important; }
+  body > *:not(.print-area) { display: none !important; }
+  .print-area { display: block; font: 12px/1.35 Arial, sans-serif; color: #000; }
+  .print-area h1 { font: 700 20px Arial, sans-serif; margin: 0 0 6px; }
+  .print-area .cup-groups { display: block; column-count: 3; column-gap: 20px; }
+  .print-area .cup-group { break-inside: avoid; margin-bottom: 12px; border: 0; background: none; border-radius: 0; }
+  .print-area .cup-group h3 { background: #b4d6fa !important; color: #000; font: 700 13px Arial; padding: 3px 6px; border: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .print-area .cup-group.hard h3 { background: #f4b9aa !important; }
+  .print-area .cup-group ol { padding: 2px 6px 0 24px; font-size: 13px; }
+  .print-area .cup-group li.thh { color: #000; }
+  .print-area .cup-schedule { display: block; column-count: 3; column-gap: 14px; max-width: none; }
+  .print-area .sch-round, .print-area .sch-break { break-inside: avoid; background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; margin: 3px 0; color: #000; font-size: 11px; }
+  .print-area .sch-round h4 { background: #b4d6fa; color: #000; padding: 1px 4px; margin: 0; letter-spacing: 0; text-transform: none; font: 700 11px Arial; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .print-area .sch-round.hard h4 { background: #f4b9aa; }
+  .print-area .sch-round h4 span, .print-area .sch-break span { font: 700 11px Arial; color: #000; }
+  .print-area .sch-round p { font-size: 11px; margin: 0; padding: 0 4px; }
+  .print-area .sch-round p i, .print-area .sch-round p small { color: #000; letter-spacing: 0; text-transform: none; font: 400 11px Arial; }
+  .print-area .sch-break { background: #dcdcdc; padding: 1px 4px; font-weight: 700; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .print-area .sch-break.lunch { background: #ffe08c; }
+}

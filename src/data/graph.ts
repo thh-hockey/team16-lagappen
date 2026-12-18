@@ -1,6 +1,6 @@
 import { getGraphToken, getTokenSilent } from "../auth";
 import { config, lists } from "../config";
-import type { FieldValues, ListColumn, Callup, Match, Opponent, Player } from "../types";
+import type { CupClub, FieldValues, ListColumn, Callup, Match, Opponent, Player } from "../types";
 import type { DataSource } from "./source";
 
 // SharePoint-listorna via Microsoft Graph:
@@ -279,6 +279,41 @@ const toSpValue = (v: FieldValues[string], type: ListColumn["type"]) => {
   return v;
 };
 
+// --- Vår cup ---------------------------------------------------------------------------------
+
+const C = lists.cup.fields;
+/** Länkkolumn: Graph ger { Url, Description } – anmälningsflödet skriver "mailto:adress". */
+const linkText = (v: unknown) => {
+  const raw = v && typeof v === "object" ? (v as { Url?: string; Description?: string }).Url ?? (v as { Description?: string }).Description : str(v);
+  return raw ? raw.replace(/^mailto:/i, "").trim() || undefined : undefined;
+};
+const choice = (v: unknown) => (v && typeof v === "object" ? str((v as { Value?: string }).Value) : str(v));
+const toCupClub = ({ id, fields: f }: Item): CupClub => ({
+  id,
+  name: str(f[C.club]) ?? "",
+  teamCount: num(choice(f[C.teamCount])) ?? 1,
+  levels: C.levels.map((c) => choice(f[c])),
+  players: str(f[C.players]),
+  leaders: str(f[C.leaders]),
+  allergies: str(f[C.allergies]),
+  contact: str(f[C.contact]),
+  email: linkText(f[C.email]),
+  paid: f[C.paid] === true,
+});
+const fromCupClub = (c: Partial<CupClub>) => {
+  const out: Record<string, unknown> = {};
+  if (c.name !== undefined) out[C.club] = c.name;
+  if (c.teamCount !== undefined) out[C.teamCount] = String(c.teamCount);
+  c.levels?.forEach((v, i) => { out[C.levels[i]] = v || null; });
+  if (c.players !== undefined) out[C.players] = c.players || null;
+  if (c.leaders !== undefined) out[C.leaders] = c.leaders || null;
+  if (c.allergies !== undefined) out[C.allergies] = c.allergies || null;
+  if (c.contact !== undefined) out[C.contact] = c.contact || null;
+  if (c.paid !== undefined) out[C.paid] = c.paid;
+  return out;
+};
+let cupChoiceCache: Promise<{ teamCount: string[]; level: string[] }> | null = null;
+
 export const graphSource: DataSource = {
   kind: "sharepoint",
   async listPlayers() {
@@ -333,6 +368,36 @@ export const graphSource: DataSource = {
     }
     return { ...m, title: m.title.trim(), opponent: m.title.trim(), id: key };
   },
+
+  async listCupClubs() { return (await allItems(lists.cup.name)).map(toCupClub); },
+
+  cupChoices() {
+    return (cupChoiceCache ??= (async () => {
+      const { value } = await graph<{ value: SpColumn[] }>(`/sites/${await site()}/lists/${encodeURIComponent(lists.cup.name)}/columns`);
+      const ch = (name: string) => value.find((c) => c.name === name)?.choice?.choices ?? [];
+      return { teamCount: ch(C.teamCount), level: ch(C.levels[0]) };
+    })().catch((e) => { cupChoiceCache = null; throw e; }));
+  },
+
+  async saveCupClub(id, changes) {
+    const fields = fromCupClub(changes);
+    const newId = await upsert(lists.cup.name, id, fields);
+    // E-post är en länkkolumn – skrivs för sig, så att ett fel där inte stoppar resten.
+    if (changes.email !== undefined) {
+      const base = await listPath(lists.cup.name);
+      const url = changes.email ? `mailto:${changes.email.trim()}` : null;
+      try {
+        await graph(`${base}/${newId}/fields`, { method: "PATCH", body: JSON.stringify({ [C.email]: url && { Url: url, Description: url } }) });
+      } catch {
+        await graph(`${base}/${newId}/fields`, { method: "PATCH", body: JSON.stringify({ [C.email]: url }) }).catch(() => {
+          throw new Error("Allt utom e-postadressen sparades – ändra den direkt i listan THH Cup i SharePoint.");
+        });
+      }
+    }
+    return newId;
+  },
+
+  async deleteCupClub(id) { await graph(`${await listPath(lists.cup.name)}/${id}`, { method: "DELETE" }); },
 
   listOpponents: async (): Promise<Opponent[]> => {
     const [items, url] = await Promise.all([allItems(lists.opponents.name), listUrl(lists.opponents.name).catch(() => undefined)]);

@@ -1,4 +1,4 @@
-import type { Callup, FieldValues, ListColumn, Match, Opponent, Player } from "../types";
+import type { Callup, CupClub, FieldValues, ListColumn, Match, Opponent, Player } from "../types";
 
 /** Allt appen behöver från datakällan. Två implementationer: testdata och SharePoint via Graph. */
 export interface DataSource {
@@ -17,6 +17,13 @@ export interface DataSource {
   /** Sparar matchen. Id:t kan ändras (i SharePoint är id = motståndare + datum). */
   saveMatch(m: Match): Promise<Match>;
   listOpponents(): Promise<Opponent[]>;
+  /** Vår cup: anmälda föreningar. */
+  listCupClubs(): Promise<CupClub[]>;
+  /** Valen i listan för antal lag och nivå. */
+  cupChoices(): Promise<{ teamCount: string[]; level: string[] }>;
+  /** Sparar ändrade fält för en förening (id "new" = ny). */
+  saveCupClub(id: string, changes: Partial<CupClub>): Promise<string>;
+  deleteCupClub(id: string): Promise<void>;
   /** Vilka tillagda kolumner som finns i Matcher: Lag (lagindelning och nivå) och Typ (matchtyp). */
   matchColumns(): Promise<{ team: boolean; kind: boolean }>;
   listCallups(matchId: string): Promise<Callup[]>;
