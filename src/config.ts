@@ -115,6 +115,28 @@ export const lists = {
       paid: "Betalat",
     },
   },
+  /**
+   * Andra föreningars cuper som laget åker på. Kolumnerna hittas på visningsnamn (eller internt namn),
+   * så listan kan skapas för hand i SharePoint med de här namnen. Se README.
+   */
+  cups: {
+    name: "Cuper",
+    fields: {
+      name: "Title",
+      organizer: "Arrangör",
+      start: "Datum",
+      end: "Slutdatum",
+      place: "Plats",
+      link: "Länk",
+      deadline: "Sista anmälan",
+      fee: "Avgift",
+      teams: "Antal lag",
+      level: "Nivå",
+      status: "Status",
+      paid: "Betalat",
+      notes: "Anteckningar",
+    },
+  },
   opponents: {
     name: "Motståndare",
     fields: { name: "Title", logo: "Logo" },

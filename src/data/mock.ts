@@ -1,4 +1,4 @@
-import type { Callup, CupClub, FieldValues, ListColumn, Match, Opponent, Player, Position } from "../types";
+import type { Callup, CupClub, FieldValues, ListColumn, Match, Opponent, OtherCup, Player, Position } from "../types";
 import type { DataSource } from "./source";
 import { CONTRACT_VERSION } from "../contract";
 
@@ -142,6 +142,19 @@ let cupClubs: CupClub[] = CUP.map(([name, levels, players, paid, allergies], i) 
   contact: `Kontakt ${i + 1}`, email: `cup.${i + 1}@example.com`,
 }));
 
+// Andra cuper – påhittade, med datum räknade från idag så att testläget alltid ser aktuellt ut.
+const dayFromNow = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString("sv-SE"); };
+let otherCups: OtherCup[] = [
+  { id: "oc1", name: "Vinterpucken", organizer: "Nordviks HC", start: dayFromNow(30), end: dayFromNow(31), place: "Nordviks ishall",
+    link: "https://example.com/vinterpucken", deadline: dayFromNow(6), fee: "2 800 kr/lag", teams: 2, level: "1 Svår, 1 Lätt/Mellan", status: "Intresse", paid: false },
+  { id: "oc2", name: "Sportlovscupen", organizer: "Sjöstads IF", start: dayFromNow(58), place: "Sjöstadshallen",
+    deadline: dayFromNow(20), fee: "2 500 kr/lag", teams: 1, level: "Lätt/Mellan", status: "Anmäld", paid: false, notes: "Fakturan kommer i januari." },
+  { id: "oc3", name: "Granby Easter Cup", organizer: "Granby IK", start: dayFromNow(110), end: dayFromNow(112), place: "Granby",
+    deadline: dayFromNow(45), fee: "4 500 kr/lag inkl. boende", teams: 1, level: "Svår", status: "Bekräftad", paid: true },
+  { id: "oc4", name: "Höstcupen", organizer: "Bergsjö Hockey", start: dayFromNow(-60), place: "Bergsjö", teams: 2, status: "Bekräftad", paid: true },
+  { id: "oc5", name: "Lövsta Open", organizer: "Lövsta HC", start: dayFromNow(80), deadline: dayFromNow(-2), status: "Avböjd", paid: false, notes: "Krockar med seriematch." },
+];
+
 export const mockSource: DataSource = {
   kind: "mock",
   listPlayers: () => delay(players),
@@ -186,6 +199,13 @@ export const mockSource: DataSource = {
     cupClubs.push(c);
     return delay(c.id);
   },
+  listCups: () => delay(otherCups.map((c) => ({ ...c }))),
+  async saveCup(c) {
+    const id = c.id === "new" ? `oc${Date.now()}` : c.id;
+    otherCups = [...otherCups.filter((x) => x.id !== id), { ...c, id }];
+    return delay(id);
+  },
+  async deleteCup(id) { otherCups = otherCups.filter((c) => c.id !== id); await delay(null); },
   async deleteCupClub(id) { cupClubs = cupClubs.filter((c) => c.id !== id); await delay(null); },
   matchColumns: () => delay({ team: true, kind: true }),
   listAllCallups: () => delay(callups),
