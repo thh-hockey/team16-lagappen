@@ -362,7 +362,7 @@ function MailClubs({ clubs, onClose }: { clubs: CupClub[]; onClose: () => void }
     setStatus("Skickar…");
     try {
       const html = `<div style="font:15px/1.5 Arial,sans-serif;white-space:pre-wrap">${body.replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[ch]!)}</div>`;
-      if (!useMockData) await sendMail(to, subject, html);
+      if (!useMockData) await sendMail(to, subject, html, false, CUP_NAME);
       setStatus(useMockData ? `Testdata – inget mejl skickat (${to.length} mottagare).` : `✓ Skickat till ${to.length} föreningar (dold kopia).`);
     } catch (e) { setStatus("Kunde inte skicka: " + (e as Error).message); }
   };

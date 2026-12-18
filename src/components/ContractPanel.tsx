@@ -20,7 +20,6 @@ const COL = {
   jersey: "TrojaUtlamnad",
 };
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const fmt = (d?: string) => (d ? new Date(`${d.slice(0, 10)}T12:00`).toLocaleDateString("sv-SE", { day: "numeric", month: "long", year: "numeric" }) : "");
 const today = () => new Date().toLocaleDateString("sv-SE");
 
@@ -60,13 +59,12 @@ export function ContractPanel({ player, onChanged }: { player: Player; onChanged
     const to = emails.split(/[;,\s]+/).map((e) => e.trim()).filter(Boolean);
     if (!to.length) { setMsg({ ok: false, text: "Fyll i förälderns e-postadress först." }); return false; }
     const isSigned = !!after.signed && after.version === CONTRACT_VERSION;
-    const intro = `<p>Hej!</p>${isSigned
-      ? `<p>Idag har <b>${esc(full)}</b> gått igenom vårt lagkontrakt tillsammans med ${esc(after.reviewedWith ?? "en ledare")} och kvitterat ut sin matchtröja.</p>`
-      : `<p>Här är lagkontraktet som vi kommer att gå igenom med <b>${esc(full)}</b> innan matchtröjan delas ut.</p>`}`;
-    const footer = isSigned
-      ? `<p style="color:#666;font-size:13px">Signerat ${esc(fmt(after.signedDate))} av ${esc(after.signedBy ?? "")} · Version ${esc(CONTRACT_VERSION)}</p>`
-      : "";
-    if (!useMockData) await sendMail(to, `THH Team 16 – Lagkontrakt för ${full}`, contractMail(intro, footer), true);
+    const html = contractMail({
+      player: full, number: player.number, signed: isSigned,
+      signedAt: isSigned ? fmt(after.signedDate) : undefined, signedBy: after.signedBy,
+      reviewedWith: after.reviewedWith, jerseyHandedOut: jersey,
+    });
+    if (!useMockData) await sendMail(to, `THH Team 16 – Lagkontrakt för ${full}`, html, true);
     const now = new Date().toISOString();
     await data.updatePlayerRaw(player.id, { [COL.sentTo]: to.join("; "), [COL.sentAt]: now });
     setC((x) => ({ ...x, sentTo: to.join("; "), sentDate: today() }));
