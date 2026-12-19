@@ -161,7 +161,7 @@ Att skapa listor kräver behörigheten **Sites.Manage.All** (Microsoft Graph, de
 
 ## Inne nu
 
-Uppe till höger ser ledare och isledare runda profilbilder på vilka ledare som har appen öppen just nu, som i Microsoft 365. Håller man muspekaren över en bild ser man namn och e-post, och klickar man får man hela listan. Föräldrar varken syns eller ser rutan.
+Uppe till höger ser ledare och isledare runda profilbilder på vilka andra ledare som har appen öppen just nu (den egna bilden längst till höger är profilmenyn med Logga ut), som i Microsoft 365. Håller man muspekaren över en bild ser man namn och e-post, och klickar man får man hela listan. Föräldrar varken syns eller ser rutan.
 
 Varje öppen app uppdaterar sin rad i listan **Närvaro** en gång i minuten, och bara när fliken syns. De som har uppdaterat sin rad de senaste 3 minuterna räknas som "inne nu".
 

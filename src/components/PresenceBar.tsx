@@ -13,7 +13,7 @@ const initials = (p: Presence) =>
   (p.name || p.email).split(/[\s.@]+/).filter(Boolean).slice(0, 2).map((s) => s[0]!.toUpperCase()).join("");
 const COLORS = ["#c8102e", "#1f5fbf", "#2e8b57", "#8a4fbf", "#c76b12", "#0f7c8c", "#b0306a", "#5c6b7a"];
 const colorOf = (s: string) => COLORS[[...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % COLORS.length];
-const label = (p: Presence) => `${p.name || p.email}${p.me ? " (du)" : ""}${p.name && p.email ? ` – ${p.email}` : ""}`;
+const label = (p: Presence) => `${p.name || p.email}${p.name && p.email ? ` – ${p.email}` : ""}`;
 
 function Avatar({ p, size }: { p: Presence; size: number }) {
   const [photo, setPhoto] = useState<string>();
@@ -72,13 +72,13 @@ export function PresenceBar() {
     return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", close); };
   }, [open]);
 
+  // Bara de andra – den egna bilden finns redan längst till höger (profilmenyn).
   const active = people
-    .filter((p) => now - new Date(p.lastSeen).getTime() < ACTIVE_MS)
-    .sort((a, b) => Number(!!a.me) - Number(!!b.me) || (a.name || a.email).localeCompare(b.name || b.email, "sv"));
+    .filter((p) => !p.me && now - new Date(p.lastSeen).getTime() < ACTIVE_MS)
+    .sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email, "sv"));
   if (!active.length) return null;
 
-  const others = active.filter((p) => !p.me).length;
-  const title = others ? `${active.length} i appen just nu` : "Bara du i appen just nu";
+  const title = `${active.length} ${active.length === 1 ? "annan" : "andra"} i appen just nu`;
 
   return (
     <>
@@ -101,7 +101,7 @@ export function PresenceBar() {
             {active.map((p) => (
               <li key={p.id}>
                 <Avatar p={p} size={36} />
-                <span><b>{p.name || p.email}{p.me && <small> (du)</small>}</b>{p.name && <a href={`mailto:${p.email}`}>{p.email}</a>}</span>
+                <span><b>{p.name || p.email}</b>{p.name && <a href={`mailto:${p.email}`}>{p.email}</a>}</span>
               </li>
             ))}
           </ul>
