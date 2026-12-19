@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { getGraphToken, initAuth, needsLogin, tokenRoles } from "./auth";
+import { initAuth, needsLogin, signInRedirect, tokenRoles } from "./auth";
 import { useMockData } from "./config";
 import { data } from "./data";
 import { adminFromClaims, PermsContext, permsFor, redact, ROLE_LABEL, roleFromClaims, type Role } from "./roles";
@@ -60,15 +60,8 @@ export default function App() {
     })();
   }, []);
 
-  const signIn = async () => {
-    try {
-      await getGraphToken();
-      setLogin(false);
-      await load();
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  };
+  // Microsofts inloggning i samma fönster – appen laddas om inloggad. Med en befintlig Entra-session behövs inget lösenord.
+  const signIn = () => signInRedirect().catch((e: Error) => setError(e.message));
 
   useEffect(() => { location.hash = tab; }, [tab]);
 
