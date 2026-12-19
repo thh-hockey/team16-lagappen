@@ -18,6 +18,10 @@ import { config, graphScopes } from "./config";
 //   provar en tyst inloggning med det kontot. Går inte det (Safari och Teams på Mac blockerar inloggnings-
 //   cookies i ramar) loggar knappen "Logga in" in i ett popupfönster via en relässida (popup-relay.html),
 //   eftersom ramen och popupen annars inte når varandra. Med en befintlig Microsoft-session behövs inget lösenord.
+// - Bäst i en ram: webbdelen Lagappen THH Team 16 hämtar inloggningen åt appen med SharePoints egen inloggning
+//   (helt tyst, även i Teams på Mac och i mobilen). Appen ber då webbdelen om token i stället för att logga in
+//   själv. Kräver att behörigheterna är godkända under API-åtkomst i SharePoint administrationscenter; annars
+//   används sätten ovan.
 // - Inloggningen sparas i localStorage, så den gäller även i nya flikar och nästa gång appen öppnas.
 
 let pca: IPublicClientApplication | null = null;
@@ -25,6 +29,8 @@ let inTeams = false;
 /** Appen visas i en ram på en annan sida (SharePoint), inte i Teams egen app-ram. */
 let embedded = false;
 let loginHint: string | undefined;
+/** Inloggningen kommer från webbdelen runt ramen: uppgifterna om den inloggade (ur appens egen token). */
+let hostClaims: Record<string, unknown> | null = null;
 
 const HINT_KEY = "thh-login-hint";
 const AUTO_KEY = "thh-auto-login";
@@ -37,16 +43,30 @@ let started: Promise<{ inTeams: boolean }> | null = null;
 export const initAuth = () => (started ??= start());
 
 async function start(): Promise<{ inTeams: boolean }> {
-  try {
-    await teamsApp.initialize();
-    inTeams = true;
-    loginHint = (await teamsApp.getContext()).user?.loginHint;
-  } catch {
-    inTeams = false;
+  // I en SharePoint-ram svarar ingen Teams på initialize() – och SharePoint räknas som en giltig värd av
+  // Teams-biblioteket, så det väntar för evigt. Fråga därför inte Teams där, och vänta aldrig länge.
+  if (!inSharePointFrame()) {
+    try {
+      await withTimeout(teamsApp.initialize(), 5000);
+      inTeams = true;
+      loginHint = (await teamsApp.getContext()).user?.loginHint;
+    } catch {
+      inTeams = false;
+    }
   }
   embedded = !inTeams && isFramed();
-  if (embedded) loginHint = await hostLoginHint();
+  let broker = false;
+  if (embedded) ({ hint: loginHint, broker } = await askHost());
   if (!config.clientId) return { inTeams };
+  if (broker) {
+    // Webbdelen kan hämta inloggningen. Appens egen token ger approllerna och visar att man får använda appen.
+    try {
+      hostClaims = decodeClaims(await hostToken(appResource()));
+      return { inTeams };
+    } catch (e) {
+      console.warn("Team 16: webbdelen kunde inte hämta inloggningen, loggar in själv:", (e as Error).message);
+    }
+  }
   pca = await createNestablePublicClientApplication({
     auth: {
       clientId: config.clientId,
@@ -125,6 +145,16 @@ export class LoginRequiredError extends Error {
 /** Adress för att öppna appen i ett eget fönster (samma flik som visas nu). */
 export const standaloneUrl = () => base() + location.hash;
 
+const withTimeout = <T,>(p: Promise<T>, ms: number) =>
+  Promise.race([p, new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))]);
+
+/** Ramen ligger direkt på en SharePoint-sida (inte i Teams egen app-ram). */
+function inSharePointFrame(): boolean {
+  if (!isFramed()) return false;
+  const parent = location.ancestorOrigins?.[0] ?? (document.referrer ? new URL(document.referrer).origin : "");
+  return /^https:\/\/[a-z0-9-]+\.sharepoint\.com$/i.test(parent);
+}
+
 function isFramed(): boolean {
   try {
     return window.self !== window.parent;
@@ -133,33 +163,80 @@ function isFramed(): boolean {
   }
 }
 
+/** Sidor runt ramen som får tala med appen: SharePoint. */
+const HOST_ORIGIN = /^https:\/\/[a-z0-9-]+\.sharepoint\.com$/i;
+let hostOrigin = "";
+
 /**
- * Frågar sidan runt ramen vem som är inloggad. Webbdelen Lagappen THH Team 16 svarar med kontots
- * e-postadress, så att den tysta inloggningen vet vilket konto den ska använda. Svarar ingen (t.ex. den
- * vanliga Embed-webbdelen) går det vidare utan efter en kort stund.
+ * Frågar sidan runt ramen vem som är inloggad och om den kan hämta inloggningen åt appen. Webbdelen
+ * Lagappen THH Team 16 svarar; svarar ingen (t.ex. den vanliga Embed-webbdelen) går det vidare efter en kort stund.
  */
-function hostLoginHint(): Promise<string | undefined> {
+function askHost(): Promise<{ hint?: string; broker: boolean }> {
   return new Promise((resolve) => {
-    const done = (hint?: string) => {
+    const done = (r: { hint?: string; broker: boolean }) => {
       window.removeEventListener("message", onMessage);
       clearTimeout(timer);
-      resolve(hint);
+      resolve(r);
     };
     const onMessage = (e: MessageEvent) => {
-      if (e.source !== window.parent || !/^https:\/\/[a-z0-9-]+\.sharepoint\.com$/i.test(e.origin)) return;
-      const d = e.data as { type?: string; loginHint?: unknown } | null;
-      if (d?.type === "thh-team16:host" && typeof d.loginHint === "string" && d.loginHint.includes("@")) done(d.loginHint);
+      if (e.source !== window.parent || !HOST_ORIGIN.test(e.origin)) return;
+      const d = e.data as { type?: string; loginHint?: unknown; broker?: unknown } | null;
+      if (d?.type !== "thh-team16:host") return;
+      hostOrigin = e.origin;
+      done({ hint: typeof d.loginHint === "string" && d.loginHint.includes("@") ? d.loginHint : undefined, broker: !!d.broker });
     };
-    const timer = setTimeout(() => done(), 1500);
+    const timer = setTimeout(() => done({ broker: false }), 1500);
     window.addEventListener("message", onMessage);
     window.parent.postMessage({ type: "thh-team16:hello" }, "*");
   });
+}
+
+/** Appens eget API i Entra (Exponera ett API → api://<klient-id>) – dess token bär approllerna. */
+const appResource = () => `api://${config.clientId}`;
+
+const hostCache = new Map<string, { token: string; exp: number }>();
+const hostPending = new Map<string, Promise<string>>();
+
+/** Token för en resurs (t.ex. https://graph.microsoft.com), hämtad av webbdelen runt ramen. */
+function hostToken(resource: string): Promise<string> {
+  const hit = hostCache.get(resource);
+  if (hit && hit.exp - 120_000 > Date.now()) return Promise.resolve(hit.token);
+  const pending = hostPending.get(resource);
+  if (pending) return pending;
+  const p = new Promise<string>((resolve, reject) => {
+    const id = crypto.randomUUID();
+    const done = () => { window.removeEventListener("message", onMessage); clearTimeout(timer); hostPending.delete(resource); };
+    const onMessage = (e: MessageEvent) => {
+      if (e.source !== window.parent || e.origin !== hostOrigin) return;
+      const d = e.data as { type?: string; id?: string; token?: unknown; error?: unknown } | null;
+      if (d?.type !== "thh-team16:token-result" || d.id !== id) return;
+      done();
+      if (typeof d.token === "string" && d.token) {
+        const exp = Number(decodeClaims(d.token).exp ?? 0) * 1000;
+        hostCache.set(resource, { token: d.token, exp });
+        resolve(d.token);
+      } else reject(new Error(String(d.error ?? "Ingen token från SharePoint.")));
+    };
+    const timer = setTimeout(() => { done(); reject(new Error("SharePoint svarade inte på inloggningen.")); }, 15000);
+    window.addEventListener("message", onMessage);
+    window.parent.postMessage({ type: "thh-team16:token", id, resource }, hostOrigin);
+  });
+  hostPending.set(resource, p);
+  return p;
+}
+
+/** Läser uppgifterna (claims) i en token. Bara för att visa namn och roller – tokenen kontrolleras av Microsoft Graph. */
+function decodeClaims(token: string): Record<string, unknown> {
+  const part = token.split(".")[1] ?? "";
+  const json = atob(part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "="));
+  return JSON.parse(new TextDecoder().decode(Uint8Array.from(json, (c) => c.charCodeAt(0))));
 }
 
 let pendingLogin: Promise<string> | null = null;
 
 /** Token för andra resurser än Graph (t.ex. SharePoint) – bara tyst, aldrig en inloggningsruta. */
 export async function getTokenSilent(scopes: string[]): Promise<string | null> {
+  if (hostClaims) return hostToken(new URL(scopes[0]).origin).catch(() => null);
   const account = pca?.getActiveAccount() ?? pca?.getAllAccounts()[0];
   if (!pca || !account) return null;
   try {
@@ -171,6 +248,10 @@ export async function getTokenSilent(scopes: string[]): Promise<string | null> {
 
 /** `extra`: behörigheter utöver de vanliga, t.ex. Sites.Manage.All för att skapa listor (bara Admin-sidan). */
 export async function getGraphToken(extra: string[] = []): Promise<string> {
+  if (hostClaims) {
+    if (extra.length) throw new Error("Det här går inte på SharePoint-sidan. Öppna appen i ett eget fönster eller i Teams-appen.");
+    return hostToken("https://graph.microsoft.com");
+  }
   if (!pca) throw new Error("Inloggningen är inte konfigurerad (VITE_CLIENT_ID saknas).");
   const account = pca.getActiveAccount() ?? pca.getAllAccounts()[0];
   const scopes = [...graphScopes, ...extra];
@@ -206,22 +287,28 @@ export const isInTeams = () => inTeams;
 export const isEmbedded = () => embedded;
 
 /** Utanför Teams: ingen inloggning hittades (varken tyst eller sparad) – visa knappen "Logga in". */
-export const needsLogin = () => !!pca && !inTeams && pca.getAllAccounts().length === 0;
+export const needsLogin = () => !hostClaims && !!pca && !inTeams && pca.getAllAccounts().length === 0;
 
 /** Den inloggade (namn och e-post) – sparas som "Genomgånget med" när ett kontrakt signeras. */
 export function currentUser(): { name: string; email: string } | null {
+  if (hostClaims) {
+    const email = String(hostClaims.preferred_username ?? hostClaims.upn ?? hostClaims.unique_name ?? "");
+    return { name: String(hostClaims.name ?? email), email };
+  }
   const account = pca?.getActiveAccount() ?? pca?.getAllAccounts()[0];
   return account ? { name: account.name ?? account.username, email: account.username } : null;
 }
 
 /** Den inloggades id i Entra (oid) – används för närvaro och profilbild. */
 export function currentUserId(): string | undefined {
+  if (hostClaims) return hostClaims.oid as string | undefined;
   const account = pca?.getActiveAccount() ?? pca?.getAllAccounts()[0];
   return (account?.idTokenClaims?.oid as string | undefined) ?? account?.localAccountId;
 }
 
 /** Approllerna (Isledare/Ledare/Foralder) i den inloggades ID-token. */
 export function tokenRoles(): unknown {
+  if (hostClaims) return hostClaims.roles;
   const account = pca?.getActiveAccount() ?? pca?.getAllAccounts()[0];
   return account?.idTokenClaims?.roles;
 }
@@ -233,6 +320,7 @@ export function tokenRoles(): unknown {
 export async function signOut() {
   localStorage.removeItem(HINT_KEY);
   sessionStorage.removeItem(AUTO_KEY);
+  if (hostClaims) return; // Inloggningen följer SharePoint-kontot.
   if (!pca) return;
   const account = pca.getActiveAccount() ?? pca.getAllAccounts()[0];
   if (embedded) {

@@ -177,7 +177,10 @@ Finns inte listan visas ingenting. Den som saknar profilbild får sina initialer
 Den som redan är inloggad med sitt Entra-konto ska inte behöva logga in igen:
 - **I Teams** ger Teams appen inloggningen direkt (Nested App Authentication), med den inloggades konto.
 - **I webbläsaren** provar appen först en tyst inloggning med den Entra-session som redan finns (t.ex. från Outlook på webben eller SharePoint). Safari blockerar det, men har man loggat in i appen tidigare skickas man automatiskt via Microsofts inloggning och tillbaka – med en befintlig session utan att skriva något. Annars visas knappen *Logga in*, som också går via Microsofts inloggning i samma fönster (inga popupfönster, fungerar på iPhone och från hemskärmen).
-- **Inbäddad i SharePoint** (intranätets startsida, även i Viva Connections i Teams) frågar appen webbdelen
+- **Inbäddad i SharePoint med webbdelen *Lagappen THH Team 16*** hämtar webbdelen inloggningen åt appen med
+  SharePoints egen inloggning – helt tyst, även i Teams på Mac och i mobilen. Kräver engångsinställningen under
+  *SharePoint-webbdelen: tyst inloggning* nedan. Utan den används sätten i nästa punkt.
+- **Inbäddad i SharePoint** utan godkänd webbdel (intranätets startsida, även i Viva Connections i Teams) frågar appen webbdelen
   *Lagappen THH Team 16* vem som är inloggad och provar en tyst inloggning med det kontot. Det går i Edge och
   Chrome och i Teams på Windows. Safari, iPhone och Teams på Mac blockerar inloggningscookies i ramar – där visas
   *Logga in*, som öppnar ett popupfönster (via `popup-relay.html`, eftersom ramen och popupen annars inte når
@@ -187,6 +190,25 @@ Den som redan är inloggad med sitt Entra-konto ska inte behöva logga in igen:
   Inbäddad sparas den för sig (webbläsare håller en inbäddad sidas lagring åtskild).
 
 Inget extra behöver ställas in i Entra – samma omdirigerings-URI som förut används.
+
+### SharePoint-webbdelen: tyst inloggning
+
+Görs en gång, av en administratör:
+
+1. **Entra:** *Appregistreringar → appen → Exponera ett API*. Sätt *Program-ID-URI* till förslaget
+   `api://<klient-id>` och lägg till omfånget **`access_as_user`** (*Administratörer och användare*). Appens token
+   för det API:t bär approllerna, och *Assignment required* gäller fortfarande: den som inte är tillagd får ingen inloggning.
+2. Appregistreringens **visningsnamn** måste vara `THH Lagappen` (det namnet står i webbdelens behörighetsbegäran,
+   `sharepoint-webpart/config/package-solution.json`). Heter den något annat: ändra där och bygg om.
+3. Ladda upp `thh-team16-lagappen.sppkg` (version 1.2 eller senare) i appkatalogen.
+4. *SharePoint administrationscenter → Avancerat → API-åtkomst*: godkänn de väntande begärandena från
+   *thh-team16-lagappen-webpart* (Microsoft Graph: User.Read, User.ReadBasic.All, Sites.ReadWrite.All, Mail.Send,
+   Mail.Send.Shared samt THH Lagappen: access_as_user).
+
+**Observera:** behörigheter som godkänns under API-åtkomst gäller alla SharePoint-webbdelar (SPFx) i organisationen,
+inte bara den här. Installera därför bara webbdelar ni litar på. Webbdelen lämnar bara ut token till
+`https://thh-hockey.github.io`, oavsett vilken adress som står i dess inställningar. Admin-sidans *Skapa listor*
+(Sites.Manage.All) fungerar inte i SharePoint-ramen – använd Teams-appen eller webbläsaren för det.
 
 ## Publicera
 

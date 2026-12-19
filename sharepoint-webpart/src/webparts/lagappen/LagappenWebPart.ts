@@ -14,6 +14,18 @@ import * as strings from 'LagappenWebPartStrings';
 // allt som publiceras till adressen nedan syns direkt här, precis som i Teams-appen och i webbläsaren.
 export const DEFAULT_URL = 'https://thh-hockey.github.io/team16-lagappen/#hem';
 
+/** Lagappens adress (ursprung). Bara den får inloggningen. */
+const APP_ORIGIN = 'https://thh-hockey.github.io';
+
+/** Resurser webbdelen hämtar token för: Microsoft Graph, lagappens eget API (approllerna) och SharePoint. */
+function allowedResource(resource: string): boolean {
+  return (
+    resource === 'https://graph.microsoft.com' ||
+    /^api:\/\/[0-9a-f-]{36}$/i.test(resource) ||
+    /^https:\/\/[a-z0-9-]+\.sharepoint\.com$/i.test(resource)
+  );
+}
+
 export type HeightMode = 'fill' | 'fixed';
 
 export interface ILagappenWebPartProps {
@@ -30,17 +42,34 @@ export default class LagappenWebPart extends BaseClientSideWebPart<ILagappenWebP
   private _src: string = '';
   private readonly _onResize = (): void => this._applyHeight();
 
-  // Appen i ramen frågar vem som är inloggad, så att den kan logga in tyst med samma konto (SSO).
-  // Bara kontots e-postadress skickas, och bara till ramen och appens egen adress – inga token.
+  // Inloggning åt appen i ramen (SSO). Appen frågar vem som är inloggad och ber om token; webbdelen hämtar dem
+  // med SharePoints egen inloggning (behörigheterna godkänns under API-åtkomst i SharePoint administrationscenter).
+  // Svar skickas BARA till lagappens egen adress, oavsett vilken adress som står i webbdelens inställningar.
   private readonly _onMessage = (e: MessageEvent): void => {
     const frame = this._frame;
-    if (!frame || e.source !== frame.contentWindow) return;
-    const data = e.data as { type?: string } | null;
-    if (data?.type !== 'thh-team16:hello') return;
-    const origin = new URL(this._src).origin;
-    if (e.origin !== origin) return;
-    const user = this.context.pageContext.user;
-    frame.contentWindow?.postMessage({ type: 'thh-team16:host', loginHint: user.email || user.loginName }, origin);
+    const win = frame?.contentWindow;
+    if (!win || e.source !== win || e.origin !== APP_ORIGIN) return;
+    const data = e.data as { type?: string; id?: unknown; resource?: unknown } | null;
+    if (data?.type === 'thh-team16:hello') {
+      const user = this.context.pageContext.user;
+      win.postMessage({ type: 'thh-team16:host', loginHint: user.email || user.loginName, broker: 1 }, APP_ORIGIN);
+      return;
+    }
+    if (data?.type === 'thh-team16:token' && typeof data.id === 'string' && typeof data.resource === 'string') {
+      const id = data.id;
+      const resource = data.resource;
+      const reply = (msg: { token?: string; error?: string }): void =>
+        win.postMessage({ type: 'thh-team16:token-result', id, ...msg }, APP_ORIGIN);
+      if (!allowedResource(resource)) {
+        reply({ error: 'Resursen är inte tillåten.' });
+        return;
+      }
+      this.context.aadTokenProviderFactory
+        .getTokenProvider()
+        .then((provider) => provider.getToken(resource))
+        .then((token) => reply({ token }))
+        .catch((err: Error) => reply({ error: err?.message || 'Ingen token.' }));
+    }
   };
 
   protected onInit(): Promise<void> {

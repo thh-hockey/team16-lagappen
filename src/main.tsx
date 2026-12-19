@@ -13,6 +13,10 @@ const url = location.hash + location.search;
 const isAuthResponse = /[#?&](code|error)=/.test(url) && /[#?&]state=/.test(url);
 
 if (isAuthResponse) {
+  // Efter loginRedirect skickar MSAL tillbaka till sidan man kom från (t.ex. …/#hem). Skiljer sig bara
+  // #-delen laddas sidan inte om, och då startar appen aldrig – sidan blir tom tills man laddar om.
+  // Ladda därför om när adressen byts; inloggningen plockas då upp som vanligt.
+  window.addEventListener("hashchange", () => location.reload(), { once: true });
   import("@azure/msal-browser/redirect-bridge").then(({ broadcastResponseToMainFrame }) =>
     broadcastResponseToMainFrame().catch((e) => {
       document.body.textContent = "Inloggningen misslyckades: " + (e as Error).message;
