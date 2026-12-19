@@ -6,6 +6,7 @@ import { adminFromClaims, PermsContext, permsFor, redact, ROLE_LABEL, roleFromCl
 import type { Match, Opponent, OtherCup, Player } from "./types";
 import { cupMatch } from "./otherCups";
 import { PresenceBar } from "./components/PresenceBar";
+import { ProfileMenu } from "./components/ProfileMenu";
 import { Admin } from "./views/Admin";
 import { Cup, type CupView } from "./views/Cup";
 import { Home } from "./views/Home";
@@ -112,6 +113,7 @@ export default function App() {
           </label>
         ) : !login && players.length > 0 && <span className="role-pill" title="Rollen styrs av approllerna i Entra">{ROLE_LABEL[role]}</span>}
         {useMockData && <span className="pill warn" title="Ingen koppling till SharePoint – VITE_CLIENT_ID saknas">Testdata</span>}
+        {!login && players.length > 0 && <ProfileMenu />}
       </header>
       <main>
         {error && <div className="error">{error}</div>}

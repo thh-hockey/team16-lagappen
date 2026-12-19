@@ -149,3 +149,15 @@ export function tokenRoles(): unknown {
   const account = pca?.getActiveAccount() ?? pca?.getAllAccounts()[0];
   return account?.idTokenClaims?.roles;
 }
+
+/**
+ * Loggar ut på riktigt (även från Microsoft i den här webbläsaren) – annars loggar SSO in en igen direkt.
+ * Till för delade datorer och telefoner. I Teams följer inloggningen Teams-kontot.
+ */
+export async function signOut() {
+  localStorage.removeItem(HINT_KEY);
+  sessionStorage.removeItem(AUTO_KEY);
+  if (!pca) return;
+  const account = pca.getActiveAccount() ?? pca.getAllAccounts()[0];
+  await pca.logoutRedirect({ account, postLogoutRedirectUri: base() });
+}
