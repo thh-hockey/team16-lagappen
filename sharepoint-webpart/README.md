@@ -5,8 +5,10 @@ En SharePoint-webbdel (SPFx 1.24) som visar den publicerade lagappen
 ett avsnitt med **full bredd**, och höjden kan fylla fönstret. Ingen kopia av appen ligger i SharePoint: allt som
 publiceras till GitHub Pages syns direkt.
 
-Webbdelen svarar också när appen i ramen frågar vem som är inloggad (kontots e-postadress, inga token), så att
-appen kan logga in tyst med samma konto. Se *Inloggning* i huvud-README:n.
+Webbdelen sköter också inloggningen åt appen i ramen: appen ber om token (Microsoft Graph, appens eget API och
+SharePoint) och webbdelen hämtar dem med SharePoints inloggning, så att appen loggar in tyst överallt. Token skickas
+bara till `https://thh-hockey.github.io`. Behörigheterna godkänns en gång under API-åtkomst – se
+*SharePoint-webbdelen: tyst inloggning* i huvud-README:n.
 
 ## Bygga
 

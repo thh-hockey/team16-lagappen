@@ -3,7 +3,7 @@
   "solution": {
     "name": "thh-team16-lagappen-webpart",
     "id": "1642fbfe-1c7b-478b-ad42-123642accab7",
-    "version": "1.1.0.0",
+    "version": "1.2.0.0",
     "includeClientSideAssets": true,
     "skipFeatureDeployment": true,
     "developer": {
@@ -29,7 +29,33 @@
         "title": "Lagappen THH Team 16",
         "description": "Webbdel som visar lagappen.",
         "id": "0b234b70-5cc7-4ec3-9c01-eec302144ff9",
-        "version": "1.1.0.0"
+        "version": "1.2.0.0"
+      }
+    ],
+    "webApiPermissionRequests": [
+      {
+        "resource": "Microsoft Graph",
+        "scope": "User.Read"
+      },
+      {
+        "resource": "Microsoft Graph",
+        "scope": "User.ReadBasic.All"
+      },
+      {
+        "resource": "Microsoft Graph",
+        "scope": "Sites.ReadWrite.All"
+      },
+      {
+        "resource": "Microsoft Graph",
+        "scope": "Mail.Send"
+      },
+      {
+        "resource": "Microsoft Graph",
+        "scope": "Mail.Send.Shared"
+      },
+      {
+        "resource": "THH Team 16",
+        "scope": "access_as_user"
       }
     ]
   },
