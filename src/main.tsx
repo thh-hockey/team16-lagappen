@@ -6,8 +6,9 @@ import "@fontsource/eb-garamond/latin-500-italic.css";
 import "./styles.css";
 import App from "./App";
 
-// När inloggningspopupen kommer tillbaka från Microsoft laddas den här sidan i popupen med svaret
-// i adressen. Då ska svaret bara lämnas över till huvudfönstret – appen ska inte starta i popupen.
+// När inloggningen kommer tillbaka från Microsoft laddas den här sidan med svaret i adressen – i popupen,
+// i den dolda ramen för tyst inloggning (SSO) eller i huvudfönstret efter loginRedirect. Svaret lämnas då
+// bara över till MSAL (som går tillbaka till rätt flik) – appen ska inte starta här.
 const url = location.hash + location.search;
 const isAuthResponse = /[#?&](code|error)=/.test(url) && /[#?&]state=/.test(url);
 

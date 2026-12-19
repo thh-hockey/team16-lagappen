@@ -701,3 +701,16 @@ button.link { background: none; border: 0; padding: 0; color: var(--gold-light);
   .fin-table th, .fin-table td { padding: 8px 6px; }
 }
 .fin-note { margin: 10px 0 0; font-size: 13px; }
+
+/* Den inloggades profilbild och Logga ut */
+.profile { border: 0; background: none; padding: 0; margin-left: 10px; cursor: pointer; display: flex; }
+.profile .avatar { box-shadow: 0 0 0 2px var(--gold); }
+.profile:hover .avatar, .profile[aria-expanded="true"] .avatar { box-shadow: 0 0 0 2px var(--gold-light); }
+.profile-who { display: flex; gap: 12px; align-items: center; min-width: 0; margin-bottom: 12px; }
+.profile-who > span:last-child { display: grid; min-width: 0; }
+.profile-who b { font-size: 15px; }
+.profile-who small { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-who em { font-style: normal; color: var(--gold); font: 700 10px/1.8 var(--sans); letter-spacing: .16em; text-transform: uppercase; }
+.profile-logout { width: 100%; }
+.profile-pop p { margin: 8px 0 0; font-size: 12px; }
+@media (max-width: 520px) { .profile { order: 2; } }

@@ -18,7 +18,7 @@ Utan `.env.local` körs appen med påhittad testdata (märkt "Testdata" uppe til
 | Fil | Vad |
 |---|---|
 | `src/config.ts` | Listnamn och **kolumnmappning** (avstämd mot Power Appens listor) |
-| `src/auth.ts` | Inloggning: Nested App Authentication i Teams, popup i vanlig webbläsare |
+| `src/auth.ts` | Inloggning (SSO): Nested App Authentication i Teams, tyst inloggning eller omdirigering i webbläsaren |
 | `src/data/graph.ts` | SharePoint-listor via Graph + mejlutskick |
 | `src/data/mock.ts` | Testdata |
 | `src/views/Players.tsx` | Spelare som idolkort |
@@ -171,6 +171,15 @@ Det här behöver ställas in en gång:
 3. Appregistreringen i Entra → API-behörigheter → Lägg till → Microsoft Graph → Delegerade → **User.ReadBasic.All**. Bevilja sedan administratörsmedgivande. Behörigheten behövs för att visa de andras profilbilder.
 
 Finns inte listan visas ingenting. Den som saknar profilbild får sina initialer i en färgad cirkel.
+
+## Inloggning (SSO)
+
+Den som redan är inloggad med sitt Entra-konto ska inte behöva logga in igen:
+- **I Teams** ger Teams appen inloggningen direkt (Nested App Authentication), med den inloggades konto.
+- **I webbläsaren** provar appen först en tyst inloggning med den Entra-session som redan finns (t.ex. från Outlook på webben eller SharePoint). Safari blockerar det, men har man loggat in i appen tidigare skickas man automatiskt via Microsofts inloggning och tillbaka – med en befintlig session utan att skriva något. Annars visas knappen *Logga in*, som också går via Microsofts inloggning i samma fönster (inga popupfönster, fungerar på iPhone och från hemskärmen).
+- Inloggningen sparas i webbläsaren (localStorage), så den gäller i nya flikar och nästa gång appen öppnas.
+
+Inget extra behöver ställas in i Entra – samma omdirigerings-URI som förut används.
 
 ## Publicera
 

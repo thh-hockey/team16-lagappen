@@ -6,30 +6,81 @@ import {
 import { app as teamsApp } from "@microsoft/teams-js";
 import { config, graphScopes } from "./config";
 
-// Inloggning:
+// Inloggning (SSO – den som redan är inloggad med sitt Entra-konto ska inte behöva logga in igen):
 // - I Teams (och Outlook/M365-appen) används Nested App Authentication (NAA): Teams ger appen en
-//   Graph-token för den inloggade användaren utan extra inloggningsruta och utan egen server.
-// - I en vanlig webbläsare faller MSAL automatiskt tillbaka på vanlig popup-inloggning.
+//   token för den inloggade användaren utan inloggningsruta och utan egen server.
+// - I en vanlig webbläsare provas först en tyst inloggning med den Entra-session som redan finns i
+//   webbläsaren (ssoSilent). Går det inte (t.ex. Safari, som blockerar tredjepartscookies) skickas den som
+//   loggat in tidigare automatiskt via Microsofts inloggning och tillbaka – med en befintlig session sker
+//   det utan att man behöver skriva något. Annars visas knappen "Logga in".
+// - Inloggningen sparas i localStorage, så den gäller även i nya flikar och nästa gång appen öppnas.
 
 let pca: IPublicClientApplication | null = null;
 let inTeams = false;
+let loginHint: string | undefined;
 
-export async function initAuth(): Promise<{ inTeams: boolean }> {
+const HINT_KEY = "thh-login-hint";
+const AUTO_KEY = "thh-auto-login";
+const base = () => window.location.origin + window.location.pathname;
+const authority = () => `https://login.microsoftonline.com/${config.tenantId ?? "organizations"}`;
+const remember = (username?: string) => { if (username) localStorage.setItem(HINT_KEY, username); };
+
+let started: Promise<{ inTeams: boolean }> | null = null;
+/** Startar inloggningen en gång, även om den anropas flera gånger. */
+export const initAuth = () => (started ??= start());
+
+async function start(): Promise<{ inTeams: boolean }> {
   try {
     await teamsApp.initialize();
     inTeams = true;
+    loginHint = (await teamsApp.getContext()).user?.loginHint;
   } catch {
     inTeams = false;
   }
   if (!config.clientId) return { inTeams };
   pca = await createNestablePublicClientApplication({
-    auth: {
-      clientId: config.clientId,
-      authority: `https://login.microsoftonline.com/${config.tenantId ?? "organizations"}`,
-      redirectUri: window.location.origin + window.location.pathname,
-    },
+    auth: { clientId: config.clientId, authority: authority(), redirectUri: base() },
+    cache: { cacheLocation: "localStorage" },
+    // Den tysta inloggningen ska inte låta någon vänta länge om den inte går.
+    system: { iframeBridgeTimeout: 6000 },
   });
+  if (!inTeams) {
+    // Tillbaka från Microsofts inloggning (loginRedirect)?
+    const back = await pca.handleRedirectPromise().catch((e) => { console.warn("Team 16: inloggningen avbröts:", e); return null; });
+    if (back?.account) { pca.setActiveAccount(back.account); remember(back.account.username); }
+  }
+  if (!pca.getActiveAccount() && pca.getAllAccounts().length) pca.setActiveAccount(pca.getAllAccounts()[0]);
+  if (!pca.getActiveAccount()) await trySso();
   return { inTeams };
+}
+
+/** Tyst inloggning med den session som redan finns (Teams eller webbläsarens Entra-inloggning). */
+async function trySso() {
+  if (!pca) return;
+  try {
+    const res = await pca.ssoSilent({
+      scopes: graphScopes,
+      loginHint: loginHint ?? localStorage.getItem(HINT_KEY) ?? undefined,
+    });
+    pca.setActiveAccount(res.account);
+    remember(res.account?.username);
+    return;
+  } catch (e) {
+    if (inTeams) return; // Teams frågar själv vid första tokenhämtningen.
+    console.info("Team 16: tyst inloggning gick inte:", (e as Error).message);
+  }
+  // Har man loggat in förut: gå via Microsofts inloggning direkt (en gång per flik, så att det aldrig loopar).
+  const hint = localStorage.getItem(HINT_KEY);
+  if (hint && !sessionStorage.getItem(AUTO_KEY)) {
+    sessionStorage.setItem(AUTO_KEY, "1");
+    await pca.loginRedirect({ scopes: graphScopes, loginHint: hint });
+  }
+}
+
+/** Knappen "Logga in" utanför Teams: Microsofts inloggning i samma fönster (fungerar även på iPhone). */
+export async function signInRedirect() {
+  if (!pca) throw new Error("Inloggningen är inte konfigurerad (VITE_CLIENT_ID saknas).");
+  await pca.loginRedirect({ scopes: graphScopes, loginHint: localStorage.getItem(HINT_KEY) ?? undefined });
 }
 
 let pendingLogin: Promise<string> | null = null;
@@ -61,13 +112,15 @@ export async function getGraphToken(extra: string[] = []): Promise<string> {
   if (extra.length) {
     const res = await pca.acquireTokenPopup({ scopes, account });
     pca.setActiveAccount(res.account);
+    remember(res.account?.username);
     return res.accessToken;
   }
   // Flera anrop samtidigt (spelare, matcher, motståndare) ska dela på EN inloggningsruta.
   pendingLogin ??= pca
-    .acquireTokenPopup({ scopes: graphScopes })
+    .acquireTokenPopup({ scopes: graphScopes, loginHint })
     .then((res) => {
       pca!.setActiveAccount(res.account);
+      remember(res.account?.username);
       return res.accessToken;
     })
     .finally(() => (pendingLogin = null));
@@ -76,7 +129,7 @@ export async function getGraphToken(extra: string[] = []): Promise<string> {
 
 export const isInTeams = () => inTeams;
 
-/** Utanför Teams måste användaren klicka på "Logga in" första gången (annars blockerar webbläsaren popupen). */
+/** Utanför Teams: ingen inloggning hittades (varken tyst eller sparad) – visa knappen "Logga in". */
 export const needsLogin = () => !!pca && !inTeams && pca.getAllAccounts().length === 0;
 
 /** Den inloggade (namn och e-post) – sparas som "Genomgånget med" när ett kontrakt signeras. */
@@ -95,4 +148,16 @@ export function currentUserId(): string | undefined {
 export function tokenRoles(): unknown {
   const account = pca?.getActiveAccount() ?? pca?.getAllAccounts()[0];
   return account?.idTokenClaims?.roles;
+}
+
+/**
+ * Loggar ut på riktigt (även från Microsoft i den här webbläsaren) – annars loggar SSO in en igen direkt.
+ * Till för delade datorer och telefoner. I Teams följer inloggningen Teams-kontot.
+ */
+export async function signOut() {
+  localStorage.removeItem(HINT_KEY);
+  sessionStorage.removeItem(AUTO_KEY);
+  if (!pca) return;
+  const account = pca.getActiveAccount() ?? pca.getAllAccounts()[0];
+  await pca.logoutRedirect({ account, postLogoutRedirectUri: base() });
 }
