@@ -198,12 +198,12 @@ Görs en gång, av en administratör:
 1. **Entra:** *Appregistreringar → appen → Exponera ett API*. Sätt *Program-ID-URI* till förslaget
    `api://<klient-id>` och lägg till omfånget **`access_as_user`** (*Administratörer och användare*). Appens token
    för det API:t bär approllerna, och *Assignment required* gäller fortfarande: den som inte är tillagd får ingen inloggning.
-2. Appregistreringens **visningsnamn** måste vara `THH Team 16` (det namnet står i webbdelens behörighetsbegäran,
+2. Appregistreringens **visningsnamn** måste vara `THH Lagappen` (det namnet står i webbdelens behörighetsbegäran,
    `sharepoint-webpart/config/package-solution.json`). Heter den något annat: ändra där och bygg om.
 3. Ladda upp `thh-team16-lagappen.sppkg` (version 1.2 eller senare) i appkatalogen.
 4. *SharePoint administrationscenter → Avancerat → API-åtkomst*: godkänn de väntande begärandena från
    *thh-team16-lagappen-webpart* (Microsoft Graph: User.Read, User.ReadBasic.All, Sites.ReadWrite.All, Mail.Send,
-   Mail.Send.Shared samt THH Team 16: access_as_user).
+   Mail.Send.Shared samt THH Lagappen: access_as_user).
 
 **Observera:** behörigheter som godkänns under API-åtkomst gäller alla SharePoint-webbdelar (SPFx) i organisationen,
 inte bara den här. Installera därför bara webbdelar ni litar på. Webbdelen lämnar bara ut token till
