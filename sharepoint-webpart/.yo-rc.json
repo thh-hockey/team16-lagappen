@@ -1,0 +1,22 @@
+{
+  "@microsoft/generator-sharepoint": {
+    "whichFolder": "subdir",
+    "solutionName": "team16-lagappen-webpart",
+    "environment": "spo",
+    "packageManager": "npm",
+    "skipFeatureDeployment": true,
+    "useGulp": false,
+    "componentType": "webpart",
+    "template": "none",
+    "componentName": "Lagappen",
+    "componentDescription": "Visar THH Team 16-lagappen i full bredd",
+    "plusBeta": false,
+    "isCreatingSolution": true,
+    "nodeVersion": "22.23.5",
+    "sdksVersions": {},
+    "version": "1.24.2",
+    "libraryName": "team-16-lagappen-webpart",
+    "libraryId": "1642fbfe-1c7b-478b-ad42-123642accab7",
+    "solutionShortDescription": "team16-lagappen-webpart description"
+  }
+}

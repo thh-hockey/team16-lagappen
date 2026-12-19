@@ -13,10 +13,17 @@ import { config, graphScopes } from "./config";
 //   webbläsaren (ssoSilent). Går det inte (t.ex. Safari, som blockerar tredjepartscookies) skickas den som
 //   loggat in tidigare automatiskt via Microsofts inloggning och tillbaka – med en befintlig session sker
 //   det utan att man behöver skriva något. Annars visas knappen "Logga in".
+// - Inbäddad i en ram (t.ex. SharePoint-startsidan i Viva Connections) får appen inte skicka hela sidan till
+//   Microsoft. Den frågar då sidan runt om vem som är inloggad (webbdelen Lagappen THH Team 16 svarar) och
+//   provar en tyst inloggning med det kontot. Går inte det (Safari och Teams på Mac blockerar inloggnings-
+//   cookies i ramar) loggar knappen "Logga in" in i ett popupfönster via en relässida (popup-relay.html),
+//   eftersom ramen och popupen annars inte når varandra. Med en befintlig Microsoft-session behövs inget lösenord.
 // - Inloggningen sparas i localStorage, så den gäller även i nya flikar och nästa gång appen öppnas.
 
 let pca: IPublicClientApplication | null = null;
 let inTeams = false;
+/** Appen visas i en ram på en annan sida (SharePoint), inte i Teams egen app-ram. */
+let embedded = false;
 let loginHint: string | undefined;
 
 const HINT_KEY = "thh-login-hint";
@@ -37,14 +44,22 @@ async function start(): Promise<{ inTeams: boolean }> {
   } catch {
     inTeams = false;
   }
+  embedded = !inTeams && isFramed();
+  if (embedded) loginHint = await hostLoginHint();
   if (!config.clientId) return { inTeams };
   pca = await createNestablePublicClientApplication({
-    auth: { clientId: config.clientId, authority: authority(), redirectUri: base() },
+    auth: {
+      clientId: config.clientId,
+      authority: authority(),
+      redirectUri: base(),
+      // I en ram: popupen öppnas via relässidan, som skickar svaret tillbaka till ramen.
+      ...(embedded ? { popupRelayUri: new URL("popup-relay.html", base()).href, popupRelayProtocolVersion: 2 as const } : {}),
+    },
     cache: { cacheLocation: "localStorage" },
     // Den tysta inloggningen ska inte låta någon vänta länge om den inte går.
     system: { iframeBridgeTimeout: 6000 },
   });
-  if (!inTeams) {
+  if (!inTeams && !embedded) {
     // Tillbaka från Microsofts inloggning (loginRedirect)?
     const back = await pca.handleRedirectPromise().catch((e) => { console.warn("Team 16: inloggningen avbröts:", e); return null; });
     if (back?.account) { pca.setActiveAccount(back.account); remember(back.account.username); }
@@ -67,6 +82,7 @@ async function trySso() {
     return;
   } catch (e) {
     if (inTeams) return; // Teams frågar själv vid första tokenhämtningen.
+    if (embedded) return; // I en ram: knappen "Logga in" öppnar ett popupfönster.
     console.info("Team 16: tyst inloggning gick inte:", (e as Error).message);
   }
   // Har man loggat in förut: gå via Microsofts inloggning direkt (en gång per flik, så att det aldrig loopar).
@@ -77,10 +93,67 @@ async function trySso() {
   }
 }
 
-/** Knappen "Logga in" utanför Teams: Microsofts inloggning i samma fönster (fungerar även på iPhone). */
-export async function signInRedirect() {
+/**
+ * Knappen "Logga in" utanför Teams: Microsofts inloggning i samma fönster (fungerar även på iPhone).
+ * I en ram: i ett popupfönster i stället, och appen laddas om inloggad.
+ */
+export async function signIn() {
   if (!pca) throw new Error("Inloggningen är inte konfigurerad (VITE_CLIENT_ID saknas).");
-  await pca.loginRedirect({ scopes: graphScopes, loginHint: localStorage.getItem(HINT_KEY) ?? undefined });
+  const hint = loginHint ?? localStorage.getItem(HINT_KEY) ?? undefined;
+  if (!embedded) {
+    await pca.loginRedirect({ scopes: graphScopes, loginHint: hint });
+    return;
+  }
+  const res = await pca.loginPopup({ scopes: graphScopes, loginHint: hint });
+  pca.setActiveAccount(res.account);
+  remember(res.account?.username);
+  location.reload();
+}
+
+/** Popupen stoppades av webbläsaren (eller Teams) – då får man öppna appen i ett eget fönster. */
+export const isPopupBlocked = (e: unknown) =>
+  ["popup_window_error", "empty_window_error"].includes((e as { errorCode?: string })?.errorCode ?? "");
+
+/** Användaren stängde inloggningsfönstret själv. */
+export const isUserCancelled = (e: unknown) => (e as { errorCode?: string })?.errorCode === "user_cancelled";
+
+/** Inloggning krävs igen i ramen (sparad inloggning har gått ut) – visa knappen i stället för ett felmeddelande. */
+export class LoginRequiredError extends Error {
+  constructor() { super("Logga in igen för att se spelare och matcher."); }
+}
+
+/** Adress för att öppna appen i ett eget fönster (samma flik som visas nu). */
+export const standaloneUrl = () => base() + location.hash;
+
+function isFramed(): boolean {
+  try {
+    return window.self !== window.parent;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Frågar sidan runt ramen vem som är inloggad. Webbdelen Lagappen THH Team 16 svarar med kontots
+ * e-postadress, så att den tysta inloggningen vet vilket konto den ska använda. Svarar ingen (t.ex. den
+ * vanliga Embed-webbdelen) går det vidare utan efter en kort stund.
+ */
+function hostLoginHint(): Promise<string | undefined> {
+  return new Promise((resolve) => {
+    const done = (hint?: string) => {
+      window.removeEventListener("message", onMessage);
+      clearTimeout(timer);
+      resolve(hint);
+    };
+    const onMessage = (e: MessageEvent) => {
+      if (e.source !== window.parent || !/^https:\/\/[a-z0-9-]+\.sharepoint\.com$/i.test(e.origin)) return;
+      const d = e.data as { type?: string; loginHint?: unknown } | null;
+      if (d?.type === "thh-team16:host" && typeof d.loginHint === "string" && d.loginHint.includes("@")) done(d.loginHint);
+    };
+    const timer = setTimeout(() => done(), 1500);
+    window.addEventListener("message", onMessage);
+    window.parent.postMessage({ type: "thh-team16:hello" }, "*");
+  });
 }
 
 let pendingLogin: Promise<string> | null = null;
@@ -109,6 +182,8 @@ export async function getGraphToken(extra: string[] = []): Promise<string> {
   } catch (e) {
     if (!(e instanceof InteractionRequiredAuthError)) throw e;
   }
+  // I en ram kan ett popupfönster bara öppnas när man trycker på något – låt appen visa knappen "Logga in".
+  if (embedded && !extra.length) throw new LoginRequiredError();
   if (extra.length) {
     const res = await pca.acquireTokenPopup({ scopes, account });
     pca.setActiveAccount(res.account);
@@ -128,6 +203,7 @@ export async function getGraphToken(extra: string[] = []): Promise<string> {
 }
 
 export const isInTeams = () => inTeams;
+export const isEmbedded = () => embedded;
 
 /** Utanför Teams: ingen inloggning hittades (varken tyst eller sparad) – visa knappen "Logga in". */
 export const needsLogin = () => !!pca && !inTeams && pca.getAllAccounts().length === 0;
@@ -159,5 +235,11 @@ export async function signOut() {
   sessionStorage.removeItem(AUTO_KEY);
   if (!pca) return;
   const account = pca.getActiveAccount() ?? pca.getAllAccounts()[0];
+  if (embedded) {
+    // I en ram går det inte att skicka sidan till Microsoft – glöm inloggningen här och ladda om.
+    await pca.clearCache({ account });
+    location.reload();
+    return;
+  }
   await pca.logoutRedirect({ account, postLogoutRedirectUri: base() });
 }

@@ -1,0 +1,17 @@
+.lagappen {
+  width: 100%;
+  line-height: 0;
+}
+
+.frame {
+  display: block;
+  width: 100%;
+  min-height: 400px;
+  border: 0;
+}
+
+.message {
+  padding: 16px;
+  line-height: 1.4;
+  color: "[theme:bodyText, default: #323130]";
+}
