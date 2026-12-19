@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/package-solution.schema.json",
+  "solution": {
+    "name": "thh-team16-lagappen-webpart",
+    "id": "1642fbfe-1c7b-478b-ad42-123642accab7",
+    "version": "1.1.0.0",
+    "includeClientSideAssets": true,
+    "skipFeatureDeployment": true,
+    "developer": {
+      "name": "THH Team 16",
+      "websiteUrl": "https://thh-hockey.github.io/team16-lagappen/",
+      "privacyUrl": "https://thh-hockey.github.io/team16-lagappen/",
+      "termsOfUseUrl": "https://thh-hockey.github.io/team16-lagappen/",
+      "mpnId": "Undefined-1.24.2"
+    },
+    "metadata": {
+      "shortDescription": {
+        "default": "Lagappen THH Team 16 som webbdel i full bredd"
+      },
+      "longDescription": {
+        "default": "Visar den publicerade lagappen (https://thh-hockey.github.io/team16-lagappen/) i en ram med justerbar höjd. Stöder avsnitt med full bredd. Ingen kopia av appen ligger i SharePoint."
+      },
+      "screenshotPaths": [],
+      "videoUrl": "",
+      "categories": []
+    },
+    "features": [
+      {
+        "title": "Lagappen THH Team 16",
+        "description": "Webbdel som visar lagappen.",
+        "id": "0b234b70-5cc7-4ec3-9c01-eec302144ff9",
+        "version": "1.1.0.0"
+      }
+    ]
+  },
+  "paths": {
+    "zippedPackage": "solution/thh-team16-lagappen.sppkg"
+  }
+}

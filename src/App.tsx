@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { initAuth, needsLogin, signInRedirect, tokenRoles } from "./auth";
+import { initAuth, isPopupBlocked, isUserCancelled, LoginRequiredError, needsLogin, signIn as startSignIn, standaloneUrl, tokenRoles } from "./auth";
 import { useMockData } from "./config";
 import { data } from "./data";
 import { adminFromClaims, PermsContext, permsFor, redact, ROLE_LABEL, roleFromClaims, type Role } from "./roles";
@@ -34,6 +34,8 @@ export default function App() {
   const [error, setError] = useState("");
   const [inTeams, setInTeams] = useState(false);
   const [login, setLogin] = useState(false);
+  // Inbäddad i SharePoint: popupen för inloggningen stoppades – erbjud att öppna appen i ett eget fönster.
+  const [popupBlocked, setPopupBlocked] = useState(false);
 
   const load = async () => {
     try {
@@ -44,7 +46,8 @@ export default function App() {
       setMatches(ms);
       setOpponents(os);
     } catch (e) {
-      setError((e as Error).message);
+      if (e instanceof LoginRequiredError) setLogin(true);
+      else setError((e as Error).message);
     }
   };
 
@@ -61,8 +64,17 @@ export default function App() {
     })();
   }, []);
 
-  // Microsofts inloggning i samma fönster – appen laddas om inloggad. Med en befintlig Entra-session behövs inget lösenord.
-  const signIn = () => signInRedirect().catch((e: Error) => setError(e.message));
+  // Microsofts inloggning i samma fönster (i SharePoint: ett popupfönster) – appen laddas om inloggad.
+  // Med en befintlig Entra-session behövs inget lösenord.
+  const signIn = () => {
+    setError("");
+    setPopupBlocked(false);
+    startSignIn().catch((e: Error) => {
+      if (isUserCancelled(e)) return;
+      if (isPopupBlocked(e)) setPopupBlocked(true);
+      else setError(e.message);
+    });
+  };
 
   useEffect(() => { location.hash = tab; }, [tab]);
 
@@ -121,6 +133,12 @@ export default function App() {
           <div className="login">
             <p>Logga in med ditt konto i föreningen för att se spelare och matcher.</p>
             <button className="btn primary" onClick={signIn}>Logga in</button>
+            {popupBlocked && (
+              <p>
+                Inloggningsfönstret kunde inte öppnas här.{" "}
+                <a href={standaloneUrl()} target="_blank" rel="noopener">Öppna appen i ett eget fönster</a>
+              </p>
+            )}
           </div>
         ) : (
           <>

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/config.2.0.schema.json",
+  "version": "2.0",
+  "bundles": {
+    "lagappen-web-part": {
+      "components": [
+        {
+          "entrypoint": "./lib/webparts/lagappen/LagappenWebPart.js",
+          "manifest": "./src/webparts/lagappen/LagappenWebPart.manifest.json"
+        }
+      ]
+    }
+  },
+  "externals": {},
+  "localizedResources": {
+    "LagappenWebPartStrings": "lib/webparts/lagappen/loc/{locale}.js"
+  }
+}

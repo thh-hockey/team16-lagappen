@@ -177,7 +177,14 @@ Finns inte listan visas ingenting. Den som saknar profilbild får sina initialer
 Den som redan är inloggad med sitt Entra-konto ska inte behöva logga in igen:
 - **I Teams** ger Teams appen inloggningen direkt (Nested App Authentication), med den inloggades konto.
 - **I webbläsaren** provar appen först en tyst inloggning med den Entra-session som redan finns (t.ex. från Outlook på webben eller SharePoint). Safari blockerar det, men har man loggat in i appen tidigare skickas man automatiskt via Microsofts inloggning och tillbaka – med en befintlig session utan att skriva något. Annars visas knappen *Logga in*, som också går via Microsofts inloggning i samma fönster (inga popupfönster, fungerar på iPhone och från hemskärmen).
+- **Inbäddad i SharePoint** (intranätets startsida, även i Viva Connections i Teams) frågar appen webbdelen
+  *Lagappen THH Team 16* vem som är inloggad och provar en tyst inloggning med det kontot. Det går i Edge och
+  Chrome och i Teams på Windows. Safari, iPhone och Teams på Mac blockerar inloggningscookies i ramar – där visas
+  *Logga in*, som öppnar ett popupfönster (via `popup-relay.html`, eftersom ramen och popupen annars inte når
+  varandra). Med en befintlig Microsoft-session räcker det att trycka *Fortsätt*; inget lösenord. Går popupen inte
+  att öppna visas en länk för att öppna appen i ett eget fönster. Webbdelen finns i `sharepoint-webpart/`.
 - Inloggningen sparas i webbläsaren (localStorage), så den gäller i nya flikar och nästa gång appen öppnas.
+  Inbäddad sparas den för sig (webbläsare håller en inbäddad sidas lagring åtskild).
 
 Inget extra behöver ställas in i Entra – samma omdirigerings-URI som förut används.
 
